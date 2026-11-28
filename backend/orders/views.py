@@ -15,6 +15,7 @@ Selling (seller):
   PATCH /api/my-store/orders/<id>/        {"status": "dispatched" | "cancelled"}
 """
 
+import hmac
 import json
 import re
 
@@ -39,7 +40,8 @@ from .serializers import (
     BuyerOrderSerializer, CheckoutSerializer, SellerOrderSerializer, StartCheckoutSerializer,
 )
 from .payouts import (
-    PayoutAccountProblem, check_account, release_payout, save_payout_account, transfer_finished,
+    PayoutAccountProblem, auto_confirm_and_release, check_account, release_payout,
+    save_payout_account, transfer_finished,
 )
 from .services import CheckoutProblem, confirm_payment, start_checkout
 
@@ -391,3 +393,23 @@ class MyIncome(APIView):
         if month and not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", month):
             return Response({"month": ["Use the form 2026-11."]}, status=status.HTTP_400_BAD_REQUEST)
         return Response(income_report(store, month))
+
+
+class ReleasePayoutsCron(APIView):
+    """GET /api/cron/release-payouts/  -> {"confirmed": 2, "released": 3}
+
+    The same as `python manage.py release_payouts`, for the live site:
+    Vercel calls it once a day (backend/vercel.json) and sends
+    "Authorization: Bearer <CRON_SECRET>". Anyone else gets 401.
+    Safe to call twice: nobody is ever paid twice.
+    """
+
+    authentication_classes = []  # not a user login; checked below
+
+    def get(self, request):
+        expected = f"Bearer {settings.CRON_SECRET}"
+        given = request.headers.get("Authorization", "")
+        if not settings.CRON_SECRET or not hmac.compare_digest(given, expected):
+            return Response({"detail": "Not allowed."}, status=status.HTTP_401_UNAUTHORIZED)
+        confirmed, released = auto_confirm_and_release()
+        return Response({"confirmed": confirmed, "released": released})

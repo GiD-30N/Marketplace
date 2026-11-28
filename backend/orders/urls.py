@@ -17,4 +17,5 @@ urlpatterns = [
     path("my-store/income/", views.MyIncome.as_view()),
     path("my-store/payout-account/", views.MyPayoutAccount.as_view()),
     path("my-store/payout-account/check/", views.CheckPayoutAccount.as_view()),
+    path("cron/release-payouts/", views.ReleasePayoutsCron.as_view()),  # Vercel's daily job
 ]

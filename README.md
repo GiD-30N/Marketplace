@@ -29,7 +29,10 @@ marketplace/
 ├── backend/
 │   ├── manage.py              Django's command tool (runserver, migrate, ...)
 │   ├── requirements.txt       Python packages this project needs
-│   ├── build.sh               What Render runs on each deploy (install, migrate, seed)
+│   ├── pyproject.toml         Packages + build step, for Vercel (matches requirements.txt)
+│   ├── vercel_build.py        Vercel's build step: migrate, sample data, admin login
+│   ├── vercel.json            Vercel's daily payout job
+│   ├── build.sh               The same for Render (alternative host, with ../render.yaml)
 │   ├── config/
 │   │   ├── settings.py        Project settings (installed apps, CORS, ...)
 │   │   └── urls.py            Top-level URLs: /admin/, /api/auth/, /api/ and /api/health/
@@ -201,7 +204,7 @@ python -m venv venv
 pip install -r requirements.txt
 python manage.py migrate
 python manage.py seed             # 4 sample sellers, 12 products
-python manage.py test             # check everything works (168 tests)
+python manage.py test             # check everything works (172 tests)
 python manage.py createsuperuser  # your login for /admin/
 ```
 ```powershell
@@ -263,40 +266,43 @@ People can't open a store straight away: they apply at `/sell` and wait for revi
 ### The admin panel
 After `createsuperuser`, go to http://localhost:8000/admin/ to manage anything (categories, stores, ratings). Sellers manage their own products at http://localhost:5173/dashboard.
 
-## Deploying (free: Render + Neon + Cloudinary + Vercel)
+## Deploying (free: Vercel + Neon + Cloudinary)
 
-| Part | Where | Why there |
-|---|---|---|
-| Django API + admin | [Render](https://render.com) free web service | Runs Python; set up from `render.yaml` |
-| Database | [Neon](https://neon.tech) free Postgres | Render's free Postgres is deleted after 30 days; Neon's isn't |
-| Photos + seller documents | [Cloudinary](https://cloudinary.com) free plan | Render's disk is wiped on every restart |
-| React site | [Vercel](https://vercel.com) free | Builds `frontend/` and serves it fast |
+The repo becomes **two Vercel projects**: one for `backend/` (Django runs as a Vercel Function) and one for `frontend/` (the React site).
 
-Do them in this order, because each step needs an address from the one before.
+| Part | Where |
+|---|---|
+| Django API + admin | Vercel project, Root Directory `backend` |
+| React site | Vercel project, Root Directory `frontend` |
+| Database | Neon Postgres, added from inside Vercel (*Storage* tab) |
+| Photos + seller documents | Cloudinary (Vercel's disk isn't kept between requests) |
 
-1. **Neon:** create a project. Copy the **connection string** (`postgresql://...?sslmode=require`).
-2. **Cloudinary:** sign up. On the dashboard, copy the **API environment variable** (`cloudinary://key:secret@cloud-name`). This is a secret.
-3. **Render:** **New → Blueprint**, pick this GitHub repo. Render reads `render.yaml` and asks for:
-   - `DATABASE_URL`: the Neon string · `CLOUDINARY_URL`: the Cloudinary one
-   - `FRONTEND_URL`: put `https://example.com` for now (fixed in step 5)
-   - `GOOGLE_CLIENT_ID`: the same as in `backend/.env` · `PAYSTACK_SECRET_KEY`: your `sk_test_` key, or leave empty
-   - `DJANGO_SUPERUSER_USERNAME`, `_EMAIL`, `_PASSWORD`: your login for `/admin/` on the live site
+Files Vercel reads: `backend/pyproject.toml` (packages, and the build step `vercel_build.py`: migrate, sample data, admin login), `backend/.python-version`, `backend/vercel.json` (the daily payout job), `frontend/vercel.json` (sends every path to the React app). Vercel runs `collectstatic` itself and serves the admin panel's files from its CDN.
 
-   Wait for the deploy to finish, then open `https://<name>.onrender.com/api/health/`. It should say `{"ok": true}`.
-4. **Vercel:** **Add New → Project**, import this repo, set **Root Directory** to `frontend`. Under *Environment Variables* add:
-   - `VITE_API_URL` = `https://<name>.onrender.com/api`
+1. **Backend project:** Vercel → **Add New → Project** → import this repo → **Root Directory: `backend`**. Add these environment variables, then deploy:
+   - `DJANGO_DEBUG` = `false`
+   - `DJANGO_SECRET_KEY` = a long random text (`python -c "from django.core.management.utils import get_random_secret_key as k; print(k())"`)
+   - `CLOUDINARY_URL` = from the Cloudinary dashboard (`cloudinary://key:secret@cloud-name`)
+   - `GOOGLE_CLIENT_ID` = same as in `backend/.env`
+   - `CRON_SECRET` = another long random text (protects the daily payout job)
+   - `DJANGO_SUPERUSER_USERNAME`, `DJANGO_SUPERUSER_EMAIL`, `DJANGO_SUPERUSER_PASSWORD` = your `/admin/` login on the live site
+   - `FRONTEND_URL` = `https://example.com` for now (fixed in step 4)
+   - `PAYSTACK_SECRET_KEY` = your `sk_test_` key (optional)
+2. **Database:** in the backend project, **Storage → Create → Neon**, region Washington D.C. (next to Vercel's default `iad1`), and connect it to the backend project. That adds `DATABASE_URL`. **Redeploy** so the build creates the tables. Check `https://<backend>.vercel.app/api/health/` says `{"ok": true}`.
+3. **Frontend project:** **Add New → Project** → the same repo → **Root Directory: `frontend`** (Vite is detected). Environment variables:
+   - `VITE_API_URL` = `https://<backend>.vercel.app/api`
    - `VITE_GOOGLE_CLIENT_ID` = your Client ID
-   Deploy, and copy the site's address (`https://<something>.vercel.app`).
-5. **Back on Render:** *Environment* → set `FRONTEND_URL` to the Vercel address (no `/` at the end) → save (it redeploys).
-6. **Google Cloud:** *Google Auth Platform → Clients → Marketplace web* → add the Vercel address under **Authorized JavaScript origins**.
-7. **Paystack** (if used): in the Paystack dashboard set the webhook URL to `https://<name>.onrender.com/api/paystack/webhook/`.
+4. **Connect them:** in the backend project set `FRONTEND_URL` to the frontend's address (no `/` at the end) and redeploy.
+5. **Google Cloud:** *Google Auth Platform → Clients → Marketplace web* → add the frontend address under **Authorized JavaScript origins**.
+6. **Paystack** (optional): webhook URL `https://<backend>.vercel.app/api/paystack/webhook/`.
 
-Good to know about the free plans:
-- Render puts the API to sleep after 15 minutes with no visitors. The next visit wakes it, which takes about a minute.
-- The daily `release_payouts` job isn't scheduled (Render's cron jobs are paid). Run it yourself from your computer, pointed at the live database, if you need to.
-- Every push to `main` redeploys both sites automatically.
+Good to know:
+- Requests are limited to 4.5 MB on Vercel, so product photos are capped at 4 MB and each seller document at 2 MB. The browser shrinks photos to well under that before uploading.
+- The payout job runs daily at 08:00 UTC (09:00 in Lagos).
+- Every push to `main` redeploys both projects.
+- `render.yaml` and `build.sh` are a ready-made alternative for hosting the backend on Render instead.
 
-What changes on the live site (`DJANGO_DEBUG=false`): https only, secure cookies, the secret key must be set (Django refuses to start with the development one), errors go to Render's *Logs* tab, and WhiteNoise serves the admin panel's files.
+On the live site (`DJANGO_DEBUG=false`): https only, secure cookies, and Django refuses to start with the development secret key. Errors appear in the backend project's *Logs* tab.
 
 ## Decisions worth knowing
 - **Becoming a seller takes an application and a human review.** Four steps: business details; location (area, optional exact GPS, private address); identity (legal name, Nigerian phone, ID type and number, ID photo, live selfie from the camera with a random instruction such as "hold up 3 fingers", so a stolen photo won't pass); and the seller agreement (18+, typed-name signature; the agreement version, time and IP are recorded). A reviewer approves or rejects in the admin panel. Approval creates the store; a rejection shows its reason and they can apply again. One application in review at a time, 5 a day at most.
@@ -366,4 +372,4 @@ What changes on the live site (`DJANGO_DEBUG=false`): https only, secure cookies
 5. ✅ Seller dashboard: products, photos, orders to send, income, payouts held until delivery
 6. ✅ Image uploads: from phone/computer; on your computer they're saved in `backend/media/`, on the live site in Cloudinary
 7. ✅ Store ratings (from real buyers, per order), favourites, ranked sidebar
-8. 🟨 Deployment: ✅ code ready (Render + Neon + Cloudinary + Vercel, see "Deploying") · ⬜ create the accounts and go live
+8. 🟨 Deployment: ✅ code ready (Vercel + Neon + Cloudinary, see "Deploying") · ⬜ go live

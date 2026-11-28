@@ -292,7 +292,9 @@ class MyProduct(generics.RetrieveUpdateDestroyAPIView):
             )
 
 
-MAX_PHOTO_BYTES = 5 * 1024 * 1024  # 5 MB; the browser usually sends 200-500 KB
+# 4 MB: Vercel refuses requests over 4.5 MB. The browser shrinks photos to
+# 1600 px first (frontend/src/photos.js), so they're usually 200-500 KB.
+MAX_PHOTO_BYTES = 4 * 1024 * 1024
 
 
 class MyPhotos(APIView):
@@ -318,7 +320,7 @@ class MyPhotos(APIView):
             return Response({"photo": ["Choose a photo to upload."]}, status=status.HTTP_400_BAD_REQUEST)
         if photo.size > MAX_PHOTO_BYTES:
             return Response(
-                {"photo": ["That photo is too large (over 5 MB)."]}, status=status.HTTP_400_BAD_REQUEST
+                {"photo": ["That photo is too large (over 4 MB)."]}, status=status.HTTP_400_BAD_REQUEST
             )
         try:
             cleaned = clean_jpeg(photo.read())

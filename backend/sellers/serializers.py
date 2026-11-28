@@ -15,7 +15,9 @@ from store.photos import clean_jpeg
 from .models import SellerApplication
 from .terms import TERMS_VERSION
 
-MAX_PHOTO_BYTES = 5 * 1024 * 1024
+# 2 MB each: the ID photo and selfie arrive in one request, and Vercel
+# refuses requests over 4.5 MB. Browser-shrunk photos are well under this.
+MAX_PHOTO_BYTES = 2 * 1024 * 1024
 
 # Roughly Nigeria's borders, to catch a wrong or faked GPS position.
 NIGERIA_LAT = (4.0, 14.0)
@@ -28,13 +30,13 @@ def squash(text):
 
 
 class JpegPhotoField(serializers.FileField):
-    """An uploaded photo: must be a real JPEG under 5 MB. Hidden data
+    """An uploaded photo: must be a real JPEG under 2 MB. Hidden data
     (EXIF, GPS) is removed before it's saved."""
 
     def to_internal_value(self, data):
         upload = super().to_internal_value(data)
         if upload.size > MAX_PHOTO_BYTES:
-            raise serializers.ValidationError("That photo is too large (over 5 MB).")
+            raise serializers.ValidationError("That photo is too large (over 2 MB).")
         try:
             cleaned = clean_jpeg(upload.read())
         except ValueError as error:

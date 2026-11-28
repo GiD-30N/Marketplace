@@ -60,12 +60,15 @@ if not DEBUG and SECRET_KEY.startswith("django-insecure-dev-only"):
     raise ImproperlyConfigured("Set DJANGO_SECRET_KEY: the development fallback must never run live.")
 
 # Which web addresses this backend answers to. Locally, Django allows
-# localhost while DEBUG is on. Render tells us its address in
-# RENDER_EXTERNAL_HOSTNAME; add your own domain in ALLOWED_HOSTS if you get one.
+# localhost while DEBUG is on. Vercel tells us its addresses: the project's
+# main one (VERCEL_PROJECT_PRODUCTION_URL) and this deployment's own
+# (VERCEL_URL, used by preview deploys). Render uses RENDER_EXTERNAL_HOSTNAME.
+# Add your own domain in ALLOWED_HOSTS if you get one.
+ON_VERCEL = bool(os.environ.get("VERCEL"))
 ALLOWED_HOSTS = env_list("ALLOWED_HOSTS")
-RENDER_EXTERNAL_HOSTNAME = os.environ.get("RENDER_EXTERNAL_HOSTNAME")
-if RENDER_EXTERNAL_HOSTNAME:
-    ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
+for host_variable in ("VERCEL_PROJECT_PRODUCTION_URL", "VERCEL_URL", "RENDER_EXTERNAL_HOSTNAME"):
+    if os.environ.get(host_variable):
+        ALLOWED_HOSTS.append(os.environ[host_variable])
 
 
 # Application definition
@@ -285,6 +288,10 @@ PLATFORM_COMMISSION_PERCENT = float(os.environ.get("PLATFORM_COMMISSION_PERCENT"
 # never answers, it's released this many days after the seller marks the
 # order as sent (python manage.py release_payouts, run daily).
 PAYOUT_AUTO_CONFIRM_DAYS = int(os.environ.get("PAYOUT_AUTO_CONFIRM_DAYS", "7"))
+# Vercel runs the daily payout job by calling /api/cron/release-payouts/
+# with this secret (backend/vercel.json). Set CRON_SECRET in Vercel to any
+# long random text; without it, that address refuses every call.
+CRON_SECRET = os.environ.get("CRON_SECRET", "")
 
 # Text messages (phone verification codes). See accounts/sms.py.
 #   console (default): codes are printed in the backend terminal, no cost
@@ -326,7 +333,8 @@ if "test" in sys.argv:
 if not DEBUG:
     # Render's proxy handles https and says so in this header.
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
-    SECURE_SSL_REDIRECT = env_bool("SECURE_SSL_REDIRECT", True)
+    # Vercel already sends http visitors to https before they reach Django.
+    SECURE_SSL_REDIRECT = env_bool("SECURE_SSL_REDIRECT", not ON_VERCEL)
     SECURE_REDIRECT_EXEMPT = [r"^api/health/$"]  # Render's check uses plain http inside its network
     SESSION_COOKIE_SECURE = True  # admin login cookie only over https
     CSRF_COOKIE_SECURE = True

@@ -1,0 +1,24 @@
+# For Vercel (it reads this to install packages and run the build step).
+# The same packages are in requirements.txt, used on your computer with
+# `pip install -r requirements.txt`. Keep the two in step:
+# store/test_deploy.py fails if a version here differs from requirements.txt.
+[project]
+name = "marketplace-backend"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+    "Django==5.2.19",
+    "djangorestframework==3.18.3",
+    "django-cors-headers==4.9.0",
+    "requests==2.34.2",
+    "tzdata==2026.6",
+    "cloudinary==1.47.0",
+    "dj-database-url==3.1.2",
+    "psycopg[binary]==3.3.9",
+    "whitenoise==6.12.0",
+]
+
+[tool.vercel.scripts]
+# Runs on every deploy, after packages are installed (see vercel_build.py).
+# Vercel runs collectstatic itself.
+build = "python vercel_build.py"
