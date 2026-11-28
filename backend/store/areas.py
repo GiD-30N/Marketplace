@@ -1,0 +1,67 @@
+"""Areas a buyer can pick when their browser can't (or won't) share location.
+
+Each point is roughly the centre of the area, which is close enough for
+ranking sellers by distance. Add more areas here as the marketplace grows.
+"""
+
+AREAS = [
+    # Lagos
+    {"name": "Apapa", "state": "Lagos", "lat": 6.4489, "lng": 3.3590},
+    {"name": "Ajah", "state": "Lagos", "lat": 6.4698, "lng": 3.5852},
+    {"name": "Festac", "state": "Lagos", "lat": 6.4667, "lng": 3.2833},
+    {"name": "Gbagada", "state": "Lagos", "lat": 6.5550, "lng": 3.3890},
+    {"name": "Ikeja", "state": "Lagos", "lat": 6.6018, "lng": 3.3515},
+    {"name": "Ikorodu", "state": "Lagos", "lat": 6.6194, "lng": 3.5105},
+    {"name": "Ikoyi", "state": "Lagos", "lat": 6.4549, "lng": 3.4366},
+    {"name": "Lekki", "state": "Lagos", "lat": 6.4478, "lng": 3.4723},
+    {"name": "Maryland", "state": "Lagos", "lat": 6.5711, "lng": 3.3650},
+    {"name": "Oshodi", "state": "Lagos", "lat": 6.5550, "lng": 3.3433},
+    {"name": "Surulere", "state": "Lagos", "lat": 6.4969, "lng": 3.3481},
+    {"name": "Victoria Island", "state": "Lagos", "lat": 6.4281, "lng": 3.4219},
+    {"name": "Yaba", "state": "Lagos", "lat": 6.5095, "lng": 3.3711},
+    # Abuja (FCT)
+    {"name": "Asokoro", "state": "Abuja", "lat": 9.0436, "lng": 7.5244},
+    {"name": "Garki", "state": "Abuja", "lat": 9.0333, "lng": 7.4833},
+    {"name": "Gwarinpa", "state": "Abuja", "lat": 9.1099, "lng": 7.4042},
+    {"name": "Kubwa", "state": "Abuja", "lat": 9.1550, "lng": 7.3220},
+    {"name": "Lugbe", "state": "Abuja", "lat": 8.9806, "lng": 7.3830},
+    {"name": "Maitama", "state": "Abuja", "lat": 9.0882, "lng": 7.4934},
+    {"name": "Wuse", "state": "Abuja", "lat": 9.0765, "lng": 7.4700},
+    # Every other state, by its capital (Lagos' capital Ikeja is listed above).
+    # A to Z by state, so the dropdown is easy to scan.
+    {"name": "Umuahia", "state": "Abia", "lat": 5.5250, "lng": 7.4922},
+    {"name": "Yola", "state": "Adamawa", "lat": 9.2035, "lng": 12.4954},
+    {"name": "Uyo", "state": "Akwa Ibom", "lat": 5.0377, "lng": 7.9128},
+    {"name": "Awka", "state": "Anambra", "lat": 6.2120, "lng": 7.0740},
+    {"name": "Bauchi", "state": "Bauchi", "lat": 10.3158, "lng": 9.8442},
+    {"name": "Yenagoa", "state": "Bayelsa", "lat": 4.9267, "lng": 6.2676},
+    {"name": "Makurdi", "state": "Benue", "lat": 7.7322, "lng": 8.5391},
+    {"name": "Maiduguri", "state": "Borno", "lat": 11.8311, "lng": 13.1510},
+    {"name": "Calabar", "state": "Cross River", "lat": 4.9757, "lng": 8.3417},
+    {"name": "Asaba", "state": "Delta", "lat": 6.1980, "lng": 6.7319},
+    {"name": "Abakaliki", "state": "Ebonyi", "lat": 6.3249, "lng": 8.1137},
+    {"name": "Benin City", "state": "Edo", "lat": 6.3350, "lng": 5.6037},
+    {"name": "Ado-Ekiti", "state": "Ekiti", "lat": 7.6211, "lng": 5.2214},
+    {"name": "Enugu", "state": "Enugu", "lat": 6.4584, "lng": 7.5464},
+    {"name": "Gombe", "state": "Gombe", "lat": 10.2897, "lng": 11.1673},
+    {"name": "Owerri", "state": "Imo", "lat": 5.4836, "lng": 7.0333},
+    {"name": "Dutse", "state": "Jigawa", "lat": 11.7562, "lng": 9.3390},
+    {"name": "Kaduna", "state": "Kaduna", "lat": 10.5105, "lng": 7.4165},
+    {"name": "Kano", "state": "Kano", "lat": 12.0022, "lng": 8.5920},
+    {"name": "Katsina", "state": "Katsina", "lat": 12.9908, "lng": 7.6018},
+    {"name": "Birnin Kebbi", "state": "Kebbi", "lat": 12.4539, "lng": 4.1975},
+    {"name": "Lokoja", "state": "Kogi", "lat": 7.8023, "lng": 6.7333},
+    {"name": "Ilorin", "state": "Kwara", "lat": 8.4966, "lng": 4.5421},
+    {"name": "Lafia", "state": "Nasarawa", "lat": 8.4939, "lng": 8.5150},
+    {"name": "Minna", "state": "Niger", "lat": 9.6139, "lng": 6.5569},
+    {"name": "Abeokuta", "state": "Ogun", "lat": 7.1475, "lng": 3.3619},
+    {"name": "Akure", "state": "Ondo", "lat": 7.2571, "lng": 5.2058},
+    {"name": "Osogbo", "state": "Osun", "lat": 7.7827, "lng": 4.5418},
+    {"name": "Ibadan", "state": "Oyo", "lat": 7.3775, "lng": 3.9470},
+    {"name": "Jos", "state": "Plateau", "lat": 9.8965, "lng": 8.8583},
+    {"name": "Port Harcourt", "state": "Rivers", "lat": 4.8156, "lng": 7.0498},
+    {"name": "Sokoto", "state": "Sokoto", "lat": 13.0059, "lng": 5.2476},
+    {"name": "Jalingo", "state": "Taraba", "lat": 8.8937, "lng": 11.3597},
+    {"name": "Damaturu", "state": "Yobe", "lat": 11.7470, "lng": 11.9608},
+    {"name": "Gusau", "state": "Zamfara", "lat": 12.1628, "lng": 6.6614},
+]
