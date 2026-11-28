@@ -1,0 +1,38 @@
+# Render "Blueprint": describes the backend so Render can set it up in one go.
+# Render dashboard -> New -> Blueprint -> pick this repo. See README "Deploying".
+services:
+  - type: web
+    name: marketplace-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: ./build.sh
+    startCommand: gunicorn config.wsgi:application
+    healthCheckPath: /api/health/
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: DJANGO_DEBUG
+        value: "false"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true # Render makes a long random one
+      - key: WEB_CONCURRENCY # gunicorn workers; 2 fits the free plan's memory
+        value: "2"
+      # Filled in on Render when you create the Blueprint ("sync: false"
+      # means Render asks you for the value; it's never stored in git):
+      - key: DATABASE_URL # Neon Postgres connection string
+        sync: false
+      - key: CLOUDINARY_URL # cloudinary://key:secret@cloud-name
+        sync: false
+      - key: FRONTEND_URL # the Vercel address, e.g. https://marketplace-xyz.vercel.app
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: PAYSTACK_SECRET_KEY # sk_test_... (optional)
+        sync: false
+      - key: DJANGO_SUPERUSER_USERNAME
+        sync: false
+      - key: DJANGO_SUPERUSER_EMAIL
+        sync: false
+      - key: DJANGO_SUPERUSER_PASSWORD
+        sync: false

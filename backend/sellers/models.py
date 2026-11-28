@@ -41,6 +41,12 @@ class PrivateStorage(FileSystemStorage):
 
 
 def private_storage():
+    # On the live site (CLOUDINARY_URL set) the files go to Cloudinary as
+    # private files instead, since the server's own disk is wiped on restart.
+    if settings.CLOUDINARY_URL:
+        from store.storage import CloudinaryStorage
+
+        return CloudinaryStorage(private=True)
     return PrivateStorage()
 
 

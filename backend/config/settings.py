@@ -14,6 +14,9 @@ import os
 import sys
 from pathlib import Path
 
+import dj_database_url
+from django.core.exceptions import ImproperlyConfigured
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -35,18 +38,34 @@ def load_env_file(path):
 load_env_file(BASE_DIR / ".env")
 
 
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
+def env_bool(name, default):
+    return os.environ.get(name, str(default)).strip().lower() in ("1", "true", "yes", "on")
+
+
+def env_list(name):
+    """"a.com, b.com" -> ["a.com", "b.com"]"""
+    return [item.strip() for item in os.environ.get(name, "").split(",") if item.strip()]
+
+
+# Your computer: DEBUG on (the default). The live site sets DJANGO_DEBUG=false
+# (render.yaml), which also switches on the security settings further down.
+# Checklist: https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
+DEBUG = env_bool("DJANGO_DEBUG", True)
 
 # Signs logins and other tamper-proof data. The real one lives in
 # backend/.env (DJANGO_SECRET_KEY), never in this file. The fallback is only
 # so a fresh copy of the code runs for development; never use it live.
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY") or "django-insecure-dev-only-change-me"
+if not DEBUG and SECRET_KEY.startswith("django-insecure-dev-only"):
+    raise ImproperlyConfigured("Set DJANGO_SECRET_KEY: the development fallback must never run live.")
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
-
-ALLOWED_HOSTS = []
+# Which web addresses this backend answers to. Locally, Django allows
+# localhost while DEBUG is on. Render tells us its address in
+# RENDER_EXTERNAL_HOSTNAME; add your own domain in ALLOWED_HOSTS if you get one.
+ALLOWED_HOSTS = env_list("ALLOWED_HOSTS")
+RENDER_EXTERNAL_HOSTNAME = os.environ.get("RENDER_EXTERNAL_HOSTNAME")
+if RENDER_EXTERNAL_HOSTNAME:
+    ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
 
 
 # Application definition
@@ -72,6 +91,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',  # must be near the top
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',  # serves the admin panel's CSS/JS on the live site
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -104,6 +124,8 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
 DATABASES = {
+    # SQLite file on your computer. On the live site DATABASE_URL points
+    # at Postgres instead (see below).
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
         # SQLITE_PATH lets a test run (or another machine) use a different database file.
@@ -118,6 +140,12 @@ DATABASES = {
         },
     }
 }
+
+# The live site: DATABASE_URL=postgresql://user:password@host/dbname
+# (from Neon, see README "Deploying"). Keeps connections open for 10 minutes
+# instead of reconnecting on every request.
+if os.environ.get("DATABASE_URL") and "test" not in sys.argv:
+    DATABASES["default"] = dj_database_url.config(conn_max_age=600, conn_health_checks=True)
 
 
 # Password validation
@@ -158,6 +186,9 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/5.2/howto/static-files/
 
 STATIC_URL = 'static/'
+# `collectstatic` (run by build.sh on deploy) gathers the admin panel's files
+# here, and WhiteNoise serves them, compressed and cached.
+STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
@@ -167,10 +198,11 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # --- Our additions ---------------------------------------------------------
 
-# The React dev server runs on port 5173. Allow it to call this API.
-CORS_ALLOWED_ORIGINS = [
-    "http://localhost:5173",
-]
+# Which websites may call this API from the browser: the React site
+# (FRONTEND_URL, below), plus the local dev server while developing.
+CORS_ALLOWED_ORIGINS = [os.environ.get("FRONTEND_URL", "http://localhost:5173").rstrip("/")]
+if DEBUG and "http://localhost:5173" not in CORS_ALLOWED_ORIGINS:
+    CORS_ALLOWED_ORIGINS.append("http://localhost:5173")
 
 REST_FRAMEWORK = {
     # Who is asking? Read from the "Authorization: Token <key>" header.
@@ -202,6 +234,27 @@ REST_FRAMEWORK = {
 # On the live site they'll go to Cloudinary instead (roadmap step 6).
 MEDIA_URL = "/media/"
 MEDIA_ROOT = Path(os.environ.get("MEDIA_ROOT") or BASE_DIR / "media")
+
+# The live site: photos and seller documents go to Cloudinary instead of
+# the server's disk, which free hosting wipes on every restart. Set
+# CLOUDINARY_URL=cloudinary://key:secret@cloud-name (Cloudinary dashboard).
+# See store/storage.py. Tests always use local folders.
+CLOUDINARY_URL = "" if "test" in sys.argv else os.environ.get("CLOUDINARY_URL", "")
+
+STORAGES = {
+    "default": {
+        "BACKEND": "store.storage.CloudinaryStorage"
+        if CLOUDINARY_URL
+        else "django.core.files.storage.FileSystemStorage",
+    },
+    "staticfiles": {
+        # Plain storage while developing; compressed files with cache-busting
+        # names on the live site (needs collectstatic to have run).
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"
+        if DEBUG
+        else "whitenoise.storage.CompressedManifestStaticFilesStorage",
+    },
+}
 
 # PRIVATE files: sellers' ID photos and selfies. Deliberately outside
 # MEDIA_ROOT, so there is no public address for them. Staff open them in
@@ -267,3 +320,27 @@ if "test" in sys.argv:
     SMS_BACKEND = "memory"  # tests read texts from accounts.sms.SENT
     # Test uploads go to throwaway folders, never the real ones.
     PRIVATE_UPLOADS_ROOT = Path(tempfile.mkdtemp(prefix="test-private-"))
+
+
+# ---- The live site only (DJANGO_DEBUG=false) ----
+if not DEBUG:
+    # Render's proxy handles https and says so in this header.
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_SSL_REDIRECT = env_bool("SECURE_SSL_REDIRECT", True)
+    SECURE_REDIRECT_EXEMPT = [r"^api/health/$"]  # Render's check uses plain http inside its network
+    SESSION_COOKIE_SECURE = True  # admin login cookie only over https
+    CSRF_COOKIE_SECURE = True
+    # Tell browsers to always use https here. Kept short (1 week) so a
+    # mistake is easy to undo; raise it once everything is settled.
+    SECURE_HSTS_SECONDS = 60 * 60 * 24 * 7
+    # The admin panel's forms post from the backend's own address.
+    CSRF_TRUSTED_ORIGINS = [f"https://{host}" for host in ALLOWED_HOSTS if host and not host.startswith(".")]
+
+# Errors go to the terminal (on Render: the Logs tab), so problems on the
+# live site show their full traceback there.
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "root": {"handlers": ["console"], "level": "WARNING"},
+}

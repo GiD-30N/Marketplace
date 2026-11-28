@@ -11,3 +11,4 @@ backend/private_uploads/
 # Node / React
 frontend/node_modules/
 frontend/dist/
+backend/staticfiles/

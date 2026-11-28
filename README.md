@@ -29,9 +29,10 @@ marketplace/
 ├── backend/
 │   ├── manage.py              Django's command tool (runserver, migrate, ...)
 │   ├── requirements.txt       Python packages this project needs
+│   ├── build.sh               What Render runs on each deploy (install, migrate, seed)
 │   ├── config/
 │   │   ├── settings.py        Project settings (installed apps, CORS, ...)
-│   │   └── urls.py            Top-level URLs: /admin/, /api/auth/ and /api/
+│   │   └── urls.py            Top-level URLs: /admin/, /api/auth/, /api/ and /api/health/
 │   ├── sellers/               Applying to sell, and reviewing applications
 │   │   ├── models.py          SellerApplication (private ID photo + selfie storage)
 │   │   ├── terms.py           The seller agreement (DRAFT: needs a lawyer) + version
@@ -200,7 +201,7 @@ python -m venv venv
 pip install -r requirements.txt
 python manage.py migrate
 python manage.py seed             # 4 sample sellers, 12 products
-python manage.py test             # check everything works (165 tests)
+python manage.py test             # check everything works (168 tests)
 python manage.py createsuperuser  # your login for /admin/
 ```
 ```powershell
@@ -261,6 +262,41 @@ People can't open a store straight away: they apply at `/sell` and wait for revi
 
 ### The admin panel
 After `createsuperuser`, go to http://localhost:8000/admin/ to manage anything (categories, stores, ratings). Sellers manage their own products at http://localhost:5173/dashboard.
+
+## Deploying (free: Render + Neon + Cloudinary + Vercel)
+
+| Part | Where | Why there |
+|---|---|---|
+| Django API + admin | [Render](https://render.com) free web service | Runs Python; set up from `render.yaml` |
+| Database | [Neon](https://neon.tech) free Postgres | Render's free Postgres is deleted after 30 days; Neon's isn't |
+| Photos + seller documents | [Cloudinary](https://cloudinary.com) free plan | Render's disk is wiped on every restart |
+| React site | [Vercel](https://vercel.com) free | Builds `frontend/` and serves it fast |
+
+Do them in this order, because each step needs an address from the one before.
+
+1. **Neon:** create a project. Copy the **connection string** (`postgresql://...?sslmode=require`).
+2. **Cloudinary:** sign up. On the dashboard, copy the **API environment variable** (`cloudinary://key:secret@cloud-name`). This is a secret.
+3. **Render:** **New → Blueprint**, pick this GitHub repo. Render reads `render.yaml` and asks for:
+   - `DATABASE_URL`: the Neon string · `CLOUDINARY_URL`: the Cloudinary one
+   - `FRONTEND_URL`: put `https://example.com` for now (fixed in step 5)
+   - `GOOGLE_CLIENT_ID`: the same as in `backend/.env` · `PAYSTACK_SECRET_KEY`: your `sk_test_` key, or leave empty
+   - `DJANGO_SUPERUSER_USERNAME`, `_EMAIL`, `_PASSWORD`: your login for `/admin/` on the live site
+
+   Wait for the deploy to finish, then open `https://<name>.onrender.com/api/health/`. It should say `{"ok": true}`.
+4. **Vercel:** **Add New → Project**, import this repo, set **Root Directory** to `frontend`. Under *Environment Variables* add:
+   - `VITE_API_URL` = `https://<name>.onrender.com/api`
+   - `VITE_GOOGLE_CLIENT_ID` = your Client ID
+   Deploy, and copy the site's address (`https://<something>.vercel.app`).
+5. **Back on Render:** *Environment* → set `FRONTEND_URL` to the Vercel address (no `/` at the end) → save (it redeploys).
+6. **Google Cloud:** *Google Auth Platform → Clients → Marketplace web* → add the Vercel address under **Authorized JavaScript origins**.
+7. **Paystack** (if used): in the Paystack dashboard set the webhook URL to `https://<name>.onrender.com/api/paystack/webhook/`.
+
+Good to know about the free plans:
+- Render puts the API to sleep after 15 minutes with no visitors. The next visit wakes it, which takes about a minute.
+- The daily `release_payouts` job isn't scheduled (Render's cron jobs are paid). Run it yourself from your computer, pointed at the live database, if you need to.
+- Every push to `main` redeploys both sites automatically.
+
+What changes on the live site (`DJANGO_DEBUG=false`): https only, secure cookies, the secret key must be set (Django refuses to start with the development one), errors go to Render's *Logs* tab, and WhiteNoise serves the admin panel's files.
 
 ## Decisions worth knowing
 - **Becoming a seller takes an application and a human review.** Four steps: business details; location (area, optional exact GPS, private address); identity (legal name, Nigerian phone, ID type and number, ID photo, live selfie from the camera with a random instruction such as "hold up 3 fingers", so a stolen photo won't pass); and the seller agreement (18+, typed-name signature; the agreement version, time and IP are recorded). A reviewer approves or rejects in the admin panel. Approval creates the store; a rejection shows its reason and they can apply again. One application in review at a time, 5 a day at most.
@@ -328,6 +364,6 @@ After `createsuperuser`, go to http://localhost:8000/admin/ to manage anything (
 3. ✅ Buyer and seller accounts (login/signup, open a store)
 4. ✅ Orders + Paystack checkout (test mode first; needs your Paystack test key)
 5. ✅ Seller dashboard: products, photos, orders to send, income, payouts held until delivery
-6. 🟨 Image uploads: ✅ upload from phone/computer (stored on our server) · ⬜ move storage to Cloudinary for the live site
+6. ✅ Image uploads: from phone/computer; on your computer they're saved in `backend/media/`, on the live site in Cloudinary
 7. ✅ Store ratings (from real buyers, per order), favourites, ranked sidebar
-8. ⬜ Deployment
+8. 🟨 Deployment: ✅ code ready (Render + Neon + Cloudinary + Vercel, see "Deploying") · ⬜ create the accounts and go live

@@ -1,7 +1,9 @@
 // All calls to the Django backend live in this one file.
 // If the backend address changes, you only change it here.
 
-const API_URL = "http://localhost:8000/api";
+// Locally: the Django dev server. Live: VITE_API_URL, set in Vercel's
+// settings, e.g. https://marketplace-api.onrender.com/api
+const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:8000/api").replace(/\/$/, "");
 
 // Builds "?a=1&b=2" from an object, leaving out empty values.
 function query(params = {}) {
