@@ -69,6 +69,11 @@ ALLOWED_HOSTS = env_list("ALLOWED_HOSTS")
 for host_variable in ("VERCEL_PROJECT_PRODUCTION_URL", "VERCEL_URL", "RENDER_EXTERNAL_HOSTNAME"):
     if os.environ.get(host_variable):
         ALLOWED_HOSTS.append(os.environ[host_variable])
+# While developing, answer to any address (such as this computer's address on
+# the local network, so a phone on the same Wi-Fi can open the site). Never
+# applies live, where DEBUG is off.
+if DEBUG:
+    ALLOWED_HOSTS = ["*"]
 
 
 # Application definition
@@ -206,6 +211,11 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 CORS_ALLOWED_ORIGINS = [os.environ.get("FRONTEND_URL", "http://localhost:5173").rstrip("/")]
 if DEBUG and "http://localhost:5173" not in CORS_ALLOWED_ORIGINS:
     CORS_ALLOWED_ORIGINS.append("http://localhost:5173")
+# While developing, also let the React site be opened from a phone on the
+# same network (http://192.168.x.x:5173 and similar private addresses).
+CORS_ALLOWED_ORIGIN_REGEXES = (
+    [r"^http://(192\.168|10|172\.(1[6-9]|2\d|3[01]))(\.\d{1,3}){2,3}:5173$"] if DEBUG else []
+)
 
 REST_FRAMEWORK = {
     # Who is asking? Read from the "Authorization: Token <key>" header.
