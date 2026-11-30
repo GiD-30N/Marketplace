@@ -100,6 +100,17 @@ export const login = (email, password) => post("/auth/login/", { email, password
 export const googleLogin = (credential) => post("/auth/google/", { credential });
 export const logout = () => post("/auth/logout/");
 export const getMe = () => get("/auth/me/");
+// Settings. changes = any of { name, delivery_name, delivery_phone,
+// delivery_area, delivery_address }. Both return the updated user.
+export const updateMe = (changes) => patch("/auth/me/", changes);
+// current = "" for a Google-only account setting its first password
+export const changePassword = (current, next) =>
+  post("/auth/password/", { current_password: current, new_password: next });
+
+// Help & support: [{ id, topic, topic_label, order, message, status,
+// status_label, reply, created_at }], newest first
+export const getSupportCases = () => get("/support/cases/");
+export const createSupportCase = (data) => post("/support/cases/", data);
 
 // ---- Phone verification ----
 // We text a 6-digit code; they type it back. -> { phone, expires_in, dev_code? }

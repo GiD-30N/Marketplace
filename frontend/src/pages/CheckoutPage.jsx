@@ -5,13 +5,14 @@
 // to /checkout/complete, which checks the payment (CheckoutCompletePage).
 import { useEffect, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
-import { formErrors, formatPrice, getAreas, startCheckout } from "../api.js";
+import { formErrors, formatPrice, getAreas, startCheckout, updateMe } from "../api.js";
 import { useAuth } from "../AuthContext.jsx";
 import { useBuyerLocation } from "../BuyerLocation.jsx";
 import { useCart } from "../CartContext.jsx";
 import { Field } from "./AuthPage.jsx";
 
-// Remember the delivery details on this device for next time.
+// Remember the delivery details on this device for next time. The address
+// saved to the account (Settings) comes first when there is one.
 const SAVED_KEY = "deliveryDetails";
 function loadSaved() {
   try {
@@ -38,15 +39,31 @@ export default function CheckoutPage() {
   });
   const [errors, setErrors] = useState({});
   const [sending, setSending] = useState(false);
+  // "Save as my delivery address": on unless this exact address is saved already
+  const [saveToAccount, setSaveToAccount] = useState(true);
 
   useEffect(() => {
     getAreas().then(setAreas).catch(() => {});
   }, []);
 
-  // Fill in their name once we know who they are.
+  // Once we know who they are, fill in their saved delivery address (from
+  // Settings), or at least their name.
   useEffect(() => {
-    if (user) setForm((f) => (f.delivery_name ? f : { ...f, delivery_name: user.name }));
-  }, [user]);
+    if (!user) return;
+    const d = user.delivery || {};
+    if (d.address) {
+      setForm((f) => ({
+        ...f,
+        delivery_name: d.name || user.name,
+        delivery_phone: d.phone,
+        delivery_area: d.area,
+        delivery_address: d.address,
+      }));
+      setSaveToAccount(false);
+    } else {
+      setForm((f) => (f.delivery_name ? f : { ...f, delivery_name: user.name }));
+    }
+  }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!ready) return <p className="muted">Loading...</p>;
   if (!user) return <Navigate to="/login?next=/checkout" replace />;
@@ -83,6 +100,10 @@ export default function CheckoutPage() {
     try {
       const { delivery_note, ...keep } = form;
       localStorage.setItem(SAVED_KEY, JSON.stringify(keep));
+      if (saveToAccount) {
+        // Best effort: a problem saving it shouldn't stop the payment.
+        await updateMe(keep).catch(() => {});
+      }
       const { payment_url } = await startCheckout(
         items.map(({ product, quantity }) => ({ product: product.id, quantity })),
         form
@@ -148,6 +169,15 @@ export default function CheckoutPage() {
             placeholder="For example: call when you're at the gate"
           />
         </Field>
+
+        <label className="checkbox-row">
+          <input
+            type="checkbox"
+            checked={saveToAccount}
+            onChange={(e) => setSaveToAccount(e.target.checked)}
+          />
+          Save as my delivery address for next time
+        </label>
 
         {errors.form && <p className="error form-error" role="alert">{errors.form}</p>}
 

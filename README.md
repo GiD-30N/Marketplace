@@ -145,7 +145,11 @@ marketplace/
 | POST | `/api/auth/login/` | `{"email", "password"}` → `{"token", "user"}` |
 | POST | `/api/auth/google/` | `{"credential": "<from Google's button>"}` → `{"token", "user"}`. Logs in, or creates the account |
 | POST | `/api/auth/logout/` | 🔒 Deletes the token |
-| GET | `/api/auth/me/` | 🔒 The logged-in user, with `store: {name, slug}` or `null` |
+| GET | `/api/auth/me/` | 🔒 The logged-in user, with `store: {name, slug}` or `null`, `avatar_url` (Google photo or `""`), `has_password`, and the saved `delivery: {name, phone, area, address}` |
+| PATCH | `/api/auth/me/` | 🔒 Settings: any of `name`, `delivery_name`, `delivery_phone`, `delivery_area`, `delivery_address` |
+| POST | `/api/auth/password/` | 🔒 `{"current_password", "new_password"}`; Google-only accounts leave out `current_password` to set their first one |
+| GET | `/api/support/cases/` | 🔒 The user's support cases, with the team's replies |
+| POST | `/api/support/cases/` | 🔒 Report a case: `{"topic", "message", "order"?}` (10 a day). Answered in the admin panel |
 | GET | `/api/my-store/` | 🔒 Your store (404 if you haven't opened one) |
 | POST | `/api/auth/phone/send/` | 🔒 Text a 6-digit code to `{"phone"}` (in development the reply includes `dev_code`) |
 | POST | `/api/auth/phone/verify/` | 🔒 Check it: `{"phone", "code"}` → `{"verified": true}` |

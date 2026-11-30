@@ -243,6 +243,7 @@ REST_FRAMEWORK = {
         "applications": "5/day",  # seller applications, per person
         "phone": "20/hour",  # sending/checking phone codes, per person
         "payout": "20/hour",  # checking/saving bank accounts, per seller
+        "support": "10/day",  # new support cases, per person
     },
 }
 

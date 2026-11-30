@@ -1,9 +1,12 @@
-// The account button in the header.
-//   Logged out: [Log in]
-//   Logged in:  [👤 Ada ▾] -> My orders, seller links (or Become a seller), Log out
+// The account button in the header (on phones it's in the drawer instead,
+// see SidebarAccount).
+//   Logged out: [(placeholder) Log in]
+//   Logged in:  [(photo) Ada ▾] -> My orders, seller links (or Become a
+//               seller), Settings, Help & support, Log out
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../AuthContext.jsx";
+import Avatar from "./Avatar.jsx";
 
 export default function AccountMenu() {
   const { user, ready, logOut } = useAuth();
@@ -34,7 +37,7 @@ export default function AccountMenu() {
     const next = ["/login", "/signup"].includes(location.pathname) ? "" : `?next=${encodeURIComponent(here)}`;
     return (
       <Link to={`/login${next}`} className="header-pill login-pill">
-        <span aria-hidden="true">👤</span>
+        <Avatar size={26} />
         <span className="header-pill-text">Log in</span>
       </Link>
     );
@@ -50,14 +53,20 @@ export default function AccountMenu() {
         aria-label={`Account: ${user.name}`}
         onClick={() => setOpen((o) => !o)}
       >
-        <span aria-hidden="true">👤</span>
+        <Avatar user={user} size={26} />
         <span className="header-pill-text">{user.name}</span>
         <span aria-hidden="true">▾</span>
       </button>
 
       {open && (
         <div className="account-panel" role="menu">
-          <p className="account-email">{user.email}</p>
+          <div className="account-who">
+            <Avatar user={user} size={40} />
+            <div>
+              <p className="account-name">{user.name}</p>
+              <p className="account-email">{user.email}</p>
+            </div>
+          </div>
           <Link role="menuitem" to="/orders">
             My orders
           </Link>
@@ -85,6 +94,12 @@ export default function AccountMenu() {
                   : "Become a seller"}
             </Link>
           )}
+          <Link role="menuitem" to="/settings">
+            Settings
+          </Link>
+          <Link role="menuitem" to="/help">
+            Help & support
+          </Link>
           <button
             type="button"
             role="menuitem"

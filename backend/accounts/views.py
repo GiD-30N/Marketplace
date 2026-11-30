@@ -21,10 +21,13 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .google import GoogleUnavailable, verify_google_credential
-from .models import PhoneVerification
+from .models import PhoneVerification, SupportCase, profile_for
 from .phone import PhoneError, check_code, send_code
 from .sms import SmsError
-from .serializers import LoginSerializer, SignupSerializer, UserSerializer
+from .serializers import (
+    LoginSerializer, PasswordSerializer, ProfileUpdateSerializer, SignupSerializer,
+    SupportCaseSerializer, UserSerializer,
+)
 
 User = get_user_model()
 
@@ -114,6 +117,13 @@ class GoogleLogin(APIView):
             )
             user.set_unusable_password()  # they log in with Google, not a password
             user.save()
+        # Keep their Google profile picture up to date (shown as their avatar).
+        picture = info.get("picture") or ""
+        if picture.startswith("https://") and len(picture) <= 500:
+            profile = profile_for(user)
+            if profile.avatar_url != picture:
+                profile.avatar_url = picture
+                profile.save(update_fields=["avatar_url"])
         return token_reply(user, status.HTTP_201_CREATED if created else status.HTTP_200_OK)
 
 
@@ -128,12 +138,59 @@ class Logout(APIView):
 
 
 class Me(APIView):
-    """GET /api/auth/me/  -> the logged-in user (401 if the token is missing or old)."""
+    """GET /api/auth/me/  -> the logged-in user (401 if the token is missing or old).
+    PATCH {"name", "delivery_name", "delivery_phone", "delivery_area",
+           "delivery_address"} (any of them) -> the updated user."""
 
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
         return Response(UserSerializer(request.user).data)
+
+    def patch(self, request):
+        serializer = ProfileUpdateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save(request.user)
+        return Response(UserSerializer(request.user).data)
+
+
+class ChangePassword(APIView):
+    """POST /api/auth/password/  {"current_password", "new_password"}
+    Google-only accounts leave out current_password (they're setting their
+    first one). Stays logged in on this device."""
+
+    permission_classes = [IsAuthenticated]
+    throttle_scope = "auth"
+
+    def post(self, request):
+        serializer = PasswordSerializer(data=request.data, context={"user": request.user})
+        serializer.is_valid(raise_exception=True)
+        request.user.set_password(serializer.validated_data["new_password"])
+        request.user.save(update_fields=["password"])
+        return Response(UserSerializer(request.user).data)
+
+
+class SupportCases(APIView):
+    """GET  /api/support/cases/  -> the user's cases, newest first, with replies.
+    POST /api/support/cases/  {"topic", "message", "order" (optional id)}
+    The team answers in the admin panel."""
+
+    permission_classes = [IsAuthenticated]
+    throttle_scope = "support"
+
+    def get_throttles(self):
+        # Limit sending new cases, not reading them.
+        return super().get_throttles() if self.request.method == "POST" else []
+
+    def get(self, request):
+        cases = SupportCase.objects.filter(user=request.user)[:50]
+        return Response(SupportCaseSerializer(cases, many=True).data)
+
+    def post(self, request):
+        serializer = SupportCaseSerializer(data=request.data, context={"user": request.user})
+        serializer.is_valid(raise_exception=True)
+        case = serializer.save(user=request.user)
+        return Response(SupportCaseSerializer(case).data, status=status.HTTP_201_CREATED)
 
 
 # ---- Phone verification ----

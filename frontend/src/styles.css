@@ -275,16 +275,292 @@ textarea {
   border-bottom: 1px solid var(--color-border);
 }
 
-.side-account-hint,
-.side-account-email {
+.side-account-hint {
   margin: 0 0 10px;
   color: var(--color-muted);
   font-size: 0.9rem;
 }
 
+.side-account-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 6px;
+  border: none;
+  border-radius: var(--radius-small);
+  background: none;
+  font: inherit;
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.side-account-toggle:hover {
+  background: var(--color-soft);
+}
+
+.side-account-who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
 .side-account-name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.side-account-who .side-account-email {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.82rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chevron {
+  color: var(--color-muted);
+  transition: transform 0.2s ease;
+}
+
+.chevron.open {
+  transform: rotate(180deg);
+}
+
+.side-account-links {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 6px;
+}
+
+.side-account-links[hidden] {
+  display: none;
+}
+
+/* ---- Avatars: Google photo, or a placeholder figure ---- */
+.avatar {
+  display: inline-block;
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--color-soft);
+}
+
+.avatar-placeholder {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: var(--color-active-bg);
+  color: var(--color-primary);
+}
+
+.avatar-placeholder svg {
+  width: 70%;
+  height: 70%;
+  margin-top: 18%;
+  fill: currentColor;
+  stroke: none;
+}
+
+/* On the dark green header */
+.header-pill .avatar-placeholder {
+  background: rgba(255, 255, 255, 0.18);
+  color: white;
+}
+
+.header-pill:has(.avatar) {
+  padding-left: 6px;
+}
+
+/* Desktop account menu: photo, name and email at the top */
+.account-who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px 12px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.account-who .account-name {
   margin: 0;
   font-weight: 600;
+}
+
+.account-panel .account-who .account-email {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+/* ---- Settings and Help & support pages ---- */
+.settings-page {
+  max-width: 640px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.settings-page h1 {
+  margin-bottom: 0;
+}
+
+.settings-card {
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 22px;
+}
+
+.settings-card h2 {
+  margin: 0 0 6px;
+  font-size: 1.15rem;
+}
+
+.settings-profile {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 10px 0 16px;
+}
+
+.settings-profile p {
+  margin: 0;
+}
+
+.settings-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.settings-saved {
+  color: var(--color-primary);
+  font-weight: 500;
+  font-size: 0.92rem;
+}
+
+.settings-logout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.settings-logout p {
+  margin: 0;
+}
+
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 14px;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.faq details {
+  border-bottom: 1px solid var(--color-border);
+  padding: 12px 0;
+}
+
+.faq summary {
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.faq details p {
+  margin: 8px 0 0;
+  color: var(--color-muted);
+}
+
+.contact-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.case-list {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.case {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+  padding: 14px;
+}
+
+.case-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.case-date {
+  margin: 4px 0 8px;
+  font-size: 0.85rem;
+}
+
+.case-message {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.case-status {
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--color-warn-bg);
+  color: var(--color-warn-text);
+}
+
+.case-status.answered {
+  background: var(--color-active-bg);
+  color: var(--color-primary);
+}
+
+.case-status.closed {
+  background: var(--color-soft);
+  color: var(--color-muted);
+}
+
+.case-reply {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--color-primary);
+  background: var(--color-active-bg);
+  border-radius: 0 var(--radius-small) var(--radius-small) 0;
+}
+
+.case-reply p {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.case-reply .case-reply-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-primary);
+  margin-bottom: 4px;
 }
 
 .side-account-buttons {

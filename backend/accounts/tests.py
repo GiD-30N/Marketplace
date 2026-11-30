@@ -44,7 +44,9 @@ class SignupLoginTests(AccountTestCase):
         self.assertEqual(res.status_code, 201)
         me = self.get("/api/auth/me/", res.json()["token"]).json()
         self.assertEqual(me, {"id": me["id"], "name": "Ada", "email": "ada@example.com",
-                              "store": None, "seller_application": None})
+                              "store": None, "seller_application": None,
+                              "avatar_url": "", "has_password": True,
+                              "delivery": {"name": "", "phone": "", "area": "", "address": ""}})
 
     def test_email_is_case_insensitive(self):
         self.signup(email="Ada@Example.com")
@@ -276,3 +278,143 @@ class PhoneVerificationTests(AccountTestCase):
         with mock.patch("builtins.print"):  # keep the test output clean
             res = self.send()
         self.assertRegex(res.json()["dev_code"], r"^\d{6}$")
+
+
+# ---- Settings: profile, password, Google picture, support cases ----
+
+class SettingsTests(AccountTestCase):
+    def setUp(self):
+        super().setUp()
+        self.token = self.signup().json()["token"]
+
+    def patch(self, data, token=None):
+        return self.client.patch(
+            "/api/auth/me/", data, content_type="application/json",
+            HTTP_AUTHORIZATION=f"Token {token or self.token}",
+        )
+
+    def test_me_has_avatar_password_and_delivery(self):
+        me = self.get("/api/auth/me/", self.token).json()
+        self.assertEqual(me["avatar_url"], "")
+        self.assertTrue(me["has_password"])
+        self.assertEqual(me["delivery"], {"name": "", "phone": "", "area": "", "address": ""})
+
+    def test_save_name_and_delivery_address(self):
+        res = self.patch({
+            "name": "Ada Obi", "delivery_name": "Ada Obi", "delivery_phone": "+234 803 123 4567",
+            "delivery_area": "yaba", "delivery_address": "12 Herbert Macaulay Way",
+        })
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json()["name"], "Ada Obi")
+        self.assertEqual(res.json()["delivery"], {
+            "name": "Ada Obi", "phone": "08031234567", "area": "Yaba",
+            "address": "12 Herbert Macaulay Way",
+        })
+
+    def test_bad_delivery_details_are_refused(self):
+        res = self.patch({"delivery_phone": "12345", "delivery_area": "Atlantis", "delivery_address": "x"})
+        self.assertEqual(res.status_code, 400)
+        self.assertEqual(set(res.json()), {"delivery_phone", "delivery_area", "delivery_address"})
+
+    def test_delivery_can_be_cleared(self):
+        self.patch({"delivery_address": "12 Herbert Macaulay Way"})
+        self.assertEqual(self.patch({"delivery_address": ""}).json()["delivery"]["address"], "")
+
+    def test_change_password_needs_the_current_one(self):
+        res = self.post("/api/auth/password/", {"current_password": "wrong", "new_password": "egusi-soup-99"}, self.token)
+        self.assertEqual(res.status_code, 400)
+        res = self.post("/api/auth/password/", {"current_password": GOOD_PASSWORD, "new_password": "egusi-soup-99"}, self.token)
+        self.assertEqual(res.status_code, 200)
+        login = self.post("/api/auth/login/", {"email": "ada@example.com", "password": "egusi-soup-99"})
+        self.assertEqual(login.status_code, 200)
+        # Still logged in on this device
+        self.assertEqual(self.get("/api/auth/me/", self.token).status_code, 200)
+
+    def test_weak_new_password_is_refused(self):
+        res = self.post("/api/auth/password/", {"current_password": GOOD_PASSWORD, "new_password": "12345678"}, self.token)
+        self.assertEqual(res.status_code, 400)
+        self.assertIn("new_password", res.json())
+
+    def test_needs_login(self):
+        self.assertEqual(self.client.patch("/api/auth/me/", {}, content_type="application/json").status_code, 401)
+        self.assertEqual(self.post("/api/auth/password/", {"new_password": "egusi-soup-99"}).status_code, 401)
+        self.assertEqual(self.get("/api/support/cases/").status_code, 401)
+
+
+@override_settings(GOOGLE_CLIENT_ID=CLIENT_ID)
+class GoogleProfileTests(AccountTestCase):
+    def google(self, **overrides):
+        with mock.patch("accounts.google.requests.get", return_value=google_reply(**overrides)):
+            return self.post("/api/auth/google/", {"credential": "fake-google-token"})
+
+    def test_google_picture_becomes_the_avatar_and_follows_changes(self):
+        res = self.google(picture="https://lh3.googleusercontent.com/a/one")
+        self.assertEqual(res.json()["user"]["avatar_url"], "https://lh3.googleusercontent.com/a/one")
+        res = self.google(picture="https://lh3.googleusercontent.com/a/two")
+        self.assertEqual(res.json()["user"]["avatar_url"], "https://lh3.googleusercontent.com/a/two")
+
+    def test_non_https_picture_is_ignored(self):
+        self.assertEqual(self.google(picture="http://example.com/x.jpg").json()["user"]["avatar_url"], "")
+
+    def test_google_only_account_can_set_a_first_password(self):
+        token = self.google().json()["token"]
+        self.assertFalse(self.get("/api/auth/me/", token).json()["has_password"])
+        res = self.post("/api/auth/password/", {"new_password": "egusi-soup-99"}, token)
+        self.assertEqual(res.status_code, 200)
+        self.assertTrue(res.json()["has_password"])
+        login = self.post("/api/auth/login/", {"email": "chioma@gmail.com", "password": "egusi-soup-99"})
+        self.assertEqual(login.status_code, 200)
+
+
+class SupportCaseTests(AccountTestCase):
+    def setUp(self):
+        super().setUp()
+        self.token = self.signup().json()["token"]
+        self.user = User.objects.get(username="ada@example.com")
+
+    def make_order(self, buyer):
+        from orders.models import Checkout, Order
+        owner = User.objects.create(username=f"seller-{buyer.id}")
+        store = Store.objects.create(owner=owner, name="Shop", slug=f"shop-{buyer.id}")
+        checkout = Checkout.objects.create(
+            buyer=buyer, reference=f"ref-{buyer.id}", total=1000, delivery_name="A",
+            delivery_phone="08031234567", delivery_address="12 Some Street", delivery_area="Yaba, Lagos",
+        )
+        return Order.objects.create(checkout=checkout, store=store, subtotal=1000)
+
+    def test_report_a_case_and_see_it_listed(self):
+        order = self.make_order(self.user)
+        res = self.post("/api/support/cases/", {
+            "topic": "order", "order": order.id, "message": "My parcel arrived damaged.",
+        }, self.token)
+        self.assertEqual(res.status_code, 201)
+        self.assertEqual(res.json()["status"], "open")
+        cases = self.get("/api/support/cases/", self.token).json()
+        self.assertEqual([c["id"] for c in cases], [res.json()["id"]])
+        self.assertEqual(cases[0]["topic_label"], "An order")
+
+    def test_cannot_report_someone_elses_order(self):
+        other = User.objects.create(username="other@example.com")
+        res = self.post("/api/support/cases/", {
+            "topic": "order", "order": self.make_order(other).id, "message": "Where is this order?",
+        }, self.token)
+        self.assertEqual(res.status_code, 400)
+        self.assertIn("order", res.json())
+
+    def test_message_and_topic_are_checked(self):
+        res = self.post("/api/support/cases/", {"topic": "nonsense", "message": "hi"}, self.token)
+        self.assertEqual(res.status_code, 400)
+        self.assertEqual(set(res.json()), {"topic", "message"})
+
+    def test_reply_and_status_cannot_be_set_by_the_user(self):
+        res = self.post("/api/support/cases/", {
+            "topic": "other", "message": "A question about delivery times.",
+            "status": "closed", "reply": "Solved!",
+        }, self.token)
+        self.assertEqual(res.json()["status"], "open")
+        self.assertEqual(res.json()["reply"], "")
+
+    def test_users_only_see_their_own_cases(self):
+        self.post("/api/support/cases/", {"topic": "other", "message": "A question about delivery."}, self.token)
+        other_token = self.signup(email="bola@example.com", name="Bola").json()["token"]
+        self.assertEqual(self.get("/api/support/cases/", other_token).json(), [])

@@ -14,6 +14,7 @@ import CartPage from "./pages/CartPage.jsx";
 import CheckoutCompletePage from "./pages/CheckoutCompletePage.jsx";
 import CheckoutPage from "./pages/CheckoutPage.jsx";
 import DashboardPage from "./pages/DashboardPage.jsx";
+import HelpPage from "./pages/HelpPage.jsx";
 import HomePage from "./pages/HomePage.jsx";
 import IncomePage from "./pages/IncomePage.jsx";
 import OrdersPage from "./pages/OrdersPage.jsx";
@@ -22,6 +23,7 @@ import ProductFormPage from "./pages/ProductFormPage.jsx";
 import ProductPage from "./pages/ProductPage.jsx";
 import SellerOrdersPage from "./pages/SellerOrdersPage.jsx";
 import SellPage from "./pages/SellPage.jsx";
+import SettingsPage from "./pages/SettingsPage.jsx";
 import StorePage from "./pages/StorePage.jsx";
 
 // Remember whether the sidebar was open, so it stays that way after a refresh.
@@ -141,6 +143,8 @@ export default function App() {
               <Route path="/checkout/complete" element={<CheckoutCompletePage />} />
               <Route path="/orders" element={<OrdersPage />} />
               <Route path="/buyer-protection" element={<BuyerProtectionPage />} />
+              <Route path="/settings" element={<SettingsPage />} />
+              <Route path="/help" element={<HelpPage />} />
               <Route path="/login" element={<AuthPage key="login" mode="login" />} />
               {/* key: a fresh form when switching between the two */}
               <Route path="/signup" element={<AuthPage key="signup" mode="signup" />} />
