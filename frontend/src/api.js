@@ -156,8 +156,9 @@ export function uploadPhoto(blob) {
 
 // ---- Products ----
 
-// filters = { search, category, in_stock, sort }
+// filters = { search, category, in_stock, sort, visits }
 // e.g. getProducts({ category: "fresh-produce", sort: "price_low" }, position)
+// visits = "ada-cakes:7,tobi-gadgets:1" (StoresContext's visitsParam)
 export const getProducts = (filters = {}, position = null) =>
   get(`/products/${query({ ...filters, ...where(position) })}`);
 
@@ -175,8 +176,10 @@ export const getAreas = () => get("/areas/");
 
 // ---- Stores ----
 
-// Stores come back best rated first.
-export const getStores = (position = null) => get(`/stores/${query(where(position))}`);
+// Stores come back recommended first: best rated, lifted for the stores in
+// `visits` (StoresContext's visitsParam).
+export const getStores = (position = null, visits = "") =>
+  get(`/stores/${query({ ...where(position), visits })}`);
 
 export const getStore = (slug, position = null) =>
   get(`/stores/${slug}/${query(where(position))}`);

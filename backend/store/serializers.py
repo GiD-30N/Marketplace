@@ -33,8 +33,8 @@ class StoreSerializer(serializers.ModelSerializer):
     sold_count = serializers.IntegerField(read_only=True, default=0)
     # On a single store's page: how many of sold_count are products no longer listed
     unlisted_sold_count = serializers.SerializerMethodField()
-    # The fair weighted rating the list is sorted by (ranking.rating_score).
-    # The site adds a little for stores this buyer visits often.
+    # The fair weighted rating (ranking.rating_score), before any lift for
+    # stores the buyer visits often.
     rating_score = serializers.SerializerMethodField()
 
     class Meta:

@@ -3,7 +3,7 @@
 Kept in one file so the rules are easy to find and change.
 """
 
-from math import asin, cos, radians, sin, sqrt
+from math import asin, cos, log2, radians, sin, sqrt
 
 from django.db.models import Avg, Count
 
@@ -85,3 +85,38 @@ def recommended_score(rating, distance):
     if distance is None:
         return rating  # no location: just the rating
     return rating / (1 + distance / DISTANCE_HALVING_KM)
+
+
+# ---- Stores this buyer keeps visiting ----
+# The site counts, in the buyer's browser, on how many different days in the
+# last 60 they opened each store (its page or one of its products), and sends
+# ?visits=ada-cakes:7,tobi-gadgets:1. Nothing about it is saved here.
+#
+# Ratings come first; visits nudge. Up to 1 extra star, growing more slowly
+# the more often: 1 day +0.25, 3 days +0.5, 7 days +0.75, 15+ days +1. So a
+# 4.2 store visited on 7 days (4.95) passes a 4.8 store never opened, but one
+# visit doesn't lift a poor store above a far better one.
+# Used by "Recommended" (stores in the sidebar, products on the home page);
+# "Top rated" stays ratings only.
+MAX_VISIT_BOOST = 1.0
+MAX_VISITED_STORES = 100  # more than that in one request is ignored
+MAX_VISIT_DAYS = 60
+
+
+def visit_boost(days):
+    return min(MAX_VISIT_BOOST, log2(1 + days) / 4)
+
+
+def buyer_visits(params):
+    """Read ?visits=slug:days,slug:days. Returns {slug: days}; anything
+    malformed is skipped."""
+    visits = {}
+    for part in params.get("visits", "").split(",")[:MAX_VISITED_STORES]:
+        slug, _, days = part.strip().partition(":")
+        if slug and days.isdigit():
+            visits[slug] = min(int(days), MAX_VISIT_DAYS)
+    return visits
+
+
+def boost_for(slug, visits):
+    return visit_boost(visits.get(slug, 0))

@@ -1769,6 +1769,19 @@ body.drawer-open {
     max-width: 160px;
   }
 
+  /* Category chips: swipe sideways without a scrollbar showing. The soft
+     fade at the right edge hints there are more. */
+  .category-chips {
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+    padding-right: 24px;
+  }
+
+  .category-chips::-webkit-scrollbar {
+    display: none;
+  }
+
   /* Seller search in the phone drawer. 16px text stops iPhones zooming
      the page in when the box is tapped. */
   .seller-search {

@@ -1,6 +1,7 @@
 // Shared store data that several components need at once:
 //   - the recommended list of stores (sidebar): best rated first, with a
-//     lift for stores this buyer keeps coming back to (see visitBoost)
+//     lift for stores this buyer keeps coming back to (the backend does the
+//     ranking, see ranking.py; we send it the visit counts)
 //   - which stores the user has favourited, and which they visit
 // A React "context" lets any component read these with useStores(),
 // instead of passing them down through every component.
@@ -39,27 +40,29 @@ function loadVisits() {
 
 const today = () => new Date().toISOString().slice(0, 10);
 
-// Ratings come first; visits nudge. A store's score is its weighted rating
-// (1 to 5, from the backend) plus up to 1 extra star for visits, growing
-// more slowly the more often: 1 day of visits +0.25, 3 days +0.5,
-// 7 days +0.75, 15+ days +1. So a 4.2 store visited on 7 days (4.95)
-// passes a 4.8 store never opened, but one visit doesn't beat a far better
-// store.
-function visitBoost(days) {
-  return Math.min(1, Math.log2(1 + days) / 4);
-}
-
 export function StoresProvider({ children }) {
-  const [rated, setRated] = useState([]); // best rated first, from the backend
+  const [stores, setStores] = useState([]); // recommended first, from the backend
   const [favourites, setFavourites] = useState(loadFavourites); // list of store slugs
   const [visits, setVisits] = useState(loadVisits);
 
-  // Reload the ranked list. Called on start and after someone rates a store.
+  // "ada-cakes:7,tobi-gadgets:1": on how many days each store was visited.
+  // Sent with the store list and the home page's products.
+  const visitsParam = useMemo(
+    () =>
+      Object.entries(visits)
+        .map(([slug, days]) => `${slug}:${days.length}`)
+        .sort()
+        .join(","),
+    [visits]
+  );
+
+  // Reload the ranked list. Called on start, after someone rates a store,
+  // and when the visit counts change (at most once per store per day).
   const refreshStores = useCallback(() => {
-    getStores()
-      .then(setRated)
-      .catch(() => setRated([])); // pages show their own error if the backend is down
-  }, []);
+    getStores(null, visitsParam)
+      .then(setStores)
+      .catch(() => setStores([])); // pages show their own error if the backend is down
+  }, [visitsParam]);
 
   useEffect(refreshStores, [refreshStores]);
 
@@ -86,16 +89,6 @@ export function StoresProvider({ children }) {
     });
   }, []);
 
-  // The recommended order. Ties keep the backend's order (rating, then A-Z).
-  const stores = useMemo(() => {
-    const score = (store) =>
-      (store.rating_score ?? 0) + visitBoost(visits[store.slug]?.length ?? 0);
-    return rated
-      .map((store, i) => ({ store, i, s: score(store) }))
-      .sort((a, b) => b.s - a.s || a.i - b.i)
-      .map(({ store }) => store);
-  }, [rated, visits]);
-
   const isFavourite = (slug) => favourites.includes(slug);
 
   const toggleFavourite = (slug) =>
@@ -105,7 +98,7 @@ export function StoresProvider({ children }) {
 
   return (
     <StoresContext.Provider
-      value={{ stores, refreshStores, isFavourite, toggleFavourite, recordVisit }}
+      value={{ stores, refreshStores, isFavourite, toggleFavourite, recordVisit, visitsParam }}
     >
       {children}
     </StoresContext.Provider>

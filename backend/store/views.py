@@ -28,8 +28,8 @@ from .areas import AREAS
 from .models import Category, Product, Store
 from .photos import clean_jpeg
 from .ranking import (
-    buyer_position, rating_score, recommended_score, store_distance, store_score,
-    with_ratings,
+    boost_for, buyer_position, buyer_visits, rating_score, recommended_score,
+    store_distance, store_score, with_ratings,
 )
 from .serializers import (
     CategorySerializer, ProductSerializer, RatingSerializer,
@@ -65,10 +65,11 @@ def product_rating(product):
 # that gives a product its sort key; smaller keys come first.
 FAR_AWAY = float("inf")  # products from stores with no map location go last
 PRODUCT_SORTS = {
-    # Well rated AND close. Sold-out products go to the end.
+    # Well rated AND close, lifted for stores the buyer visits often
+    # (p.visit_boost, set in ProductList). Sold-out products go to the end.
     "recommended": lambda p: (
         p.stock == 0,
-        -recommended_score(product_rating(p), p.distance_km),
+        -recommended_score(product_rating(p) + p.visit_boost, p.distance_km),
     ),
     "nearest": lambda p: (p.distance_km if p.distance_km is not None else FAR_AWAY,),
     "top_rated": lambda p: (-product_rating(p),),
@@ -88,6 +89,8 @@ class ProductList(generics.ListAPIView):
       ?lat=6.51&lng=3.37    the buyer's position, for distances
       ?sort=recommended     recommended | nearest | top_rated |
                             price_low | price_high | newest
+      ?visits=slug:days,..  stores the buyer visits often rank higher in
+                            "recommended" (see ranking.py)
     """
 
     serializer_class = ProductSerializer
@@ -117,6 +120,9 @@ class ProductList(generics.ListAPIView):
         # into the database (PostGIS can do distance there).
         position = buyer_position(params)
         products = add_distances(list(products), position, lambda p: p.store)
+        visits = buyer_visits(params)
+        for product in products:
+            product.visit_boost = boost_for(product.store.slug, visits)
 
         sort = params.get("sort")
         if sort not in PRODUCT_SORTS:
@@ -158,16 +164,21 @@ class AreaList(APIView):
 
 
 class StoreList(generics.ListAPIView):
-    """GET /api/stores/  -> all stores, best rated first (used by the sidebar).
-    With ?lat=&lng=, each store also gets its distance."""
+    """GET /api/stores/  -> all stores, recommended first (the sidebar):
+    best rated, lifted for stores the buyer visits often (?visits=, see
+    ranking.py). With ?lat=&lng=, each store also gets its distance."""
 
     serializer_class = StoreSerializer
 
     def get_queryset(self):
+        params = self.request.query_params
         stores = list(with_ratings(Store.objects.all()))
-        add_distances(stores, buyer_position(self.request.query_params))
+        add_distances(stores, buyer_position(params))
+        visits = buyer_visits(params)
         # Highest score first; stores with equal scores go A to Z.
-        return sorted(stores, key=lambda s: (-store_score(s), s.name))
+        return sorted(
+            stores, key=lambda s: (-(store_score(s) + boost_for(s.slug, visits)), s.name)
+        )
 
 
 class StoreDetail(generics.RetrieveAPIView):

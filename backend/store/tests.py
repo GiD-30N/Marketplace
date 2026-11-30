@@ -15,7 +15,7 @@ from rest_framework.authtoken.models import Token
 from .models import Category, Product, Rating, Store
 from . import trust
 from .photos import clean_jpeg
-from .ranking import distance_km, rating_score, recommended_score
+from .ranking import buyer_visits, distance_km, rating_score, recommended_score, visit_boost
 
 YABA = (6.5095, 3.3711)
 IKEJA = (6.6018, 3.3515)
@@ -57,6 +57,22 @@ class RankingRulesTests(TestCase):
     def test_bad_store_next_door_loses_to_good_store_nearby(self):
         self.assertGreater(recommended_score(4.7, 5), recommended_score(2.0, 0.5))
 
+    def test_visit_boost_grows_slowly_up_to_one_star(self):
+        self.assertEqual(visit_boost(0), 0)
+        self.assertAlmostEqual(visit_boost(1), 0.25)
+        self.assertAlmostEqual(visit_boost(7), 0.75)
+        self.assertEqual(visit_boost(500), 1.0)
+
+    def test_often_visited_good_store_passes_unvisited_better_one(self):
+        self.assertGreater(4.2 + visit_boost(7), 4.8)
+
+    def test_one_visit_does_not_lift_a_poor_store_over_a_great_one(self):
+        self.assertLess(3.0 + visit_boost(1), 4.5)
+
+    def test_visits_parameter_skips_junk_and_caps_days(self):
+        visits = buyer_visits({"visits": "ada:3,bad,:4,tobi:x,musa:9999"})
+        self.assertEqual(visits, {"ada": 3, "musa": 60})
+
 
 class ProductListTests(TestCase):
     def setUp(self):
@@ -81,6 +97,18 @@ class ProductListTests(TestCase):
 
     def test_recommended_without_location_is_by_rating(self):
         self.assertEqual(self.names()[0], "Yam")  # the 5-star store
+
+    def test_recommended_lifts_stores_the_buyer_visits_often(self):
+        # near (4 stars) visited on 15 days beats far (5 stars), no location
+        self.assertEqual(self.names("visits=near:15")[0], "Cake")
+
+    def test_top_rated_ignores_visits(self):
+        self.assertEqual(self.names("sort=top_rated&visits=near:15")[0], "Yam")
+
+    def test_store_list_lifts_stores_the_buyer_visits_often(self):
+        slugs = lambda q: [s["slug"] for s in self.client.get(f"/api/stores/?{q}").json()]
+        self.assertEqual(slugs("")[0], "far")
+        self.assertEqual(slugs("visits=near:15")[0], "near")
 
     def test_nearest_puts_stores_without_a_location_last(self):
         names = self.names(f"sort=nearest&lat={YABA[0]}&lng={YABA[1]}")

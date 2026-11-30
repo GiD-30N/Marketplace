@@ -11,6 +11,7 @@ import { getCategories, getProducts } from "../api.js";
 import { useBuyerLocation } from "../BuyerLocation.jsx";
 import FilterBar, { DEFAULT_SORT, SORT_OPTIONS } from "../components/FilterBar.jsx";
 import ProductCard from "../components/ProductCard.jsx";
+import { useStores } from "../StoresContext.jsx";
 
 export default function HomePage() {
   const { position } = useBuyerLocation();
@@ -25,6 +26,7 @@ export default function HomePage() {
   const sort = sortOption && (position || !sortOption.needsLocation) ? sortParam : DEFAULT_SORT;
 
   const [categories, setCategories] = useState([]);
+  const { visitsParam } = useStores();
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -44,7 +46,14 @@ export default function HomePage() {
     setError(null);
     const where = lat != null ? { lat, lng } : null;
     getProducts(
-      { search, category, in_stock: inStock ? "1" : "", sort: sort === DEFAULT_SORT ? "" : sort },
+      {
+        search,
+        category,
+        in_stock: inStock ? "1" : "",
+        sort: sort === DEFAULT_SORT ? "" : sort,
+        // Stores this buyer visits often rank higher in "Recommended"
+        visits: sort === "recommended" ? visitsParam : "",
+      },
       where
     )
       .then((data) => !outdated && setProducts(data))
@@ -53,7 +62,7 @@ export default function HomePage() {
     return () => {
       outdated = true; // React runs this when the filters change
     };
-  }, [search, category, inStock, sort, lat, lng]);
+  }, [search, category, inStock, sort, lat, lng, visitsParam]);
 
   // Change one value in the address and keep the others.
   // `replace` is for typing: it doesn't add a history step per letter.
