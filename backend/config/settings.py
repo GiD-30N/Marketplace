@@ -154,6 +154,10 @@ DATABASES = {
 # instead of reconnecting on every request.
 if os.environ.get("DATABASE_URL") and "test" not in sys.argv:
     DATABASES["default"] = dj_database_url.config(conn_max_age=600, conn_health_checks=True)
+    # Neon's DATABASE_URL goes through its connection pooler (PgBouncer), which
+    # hands each transaction to any free connection. Django's server-side
+    # cursors need the same connection across transactions, so turn them off.
+    DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = True
 
 
 # Password validation
