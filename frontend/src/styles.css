@@ -91,10 +91,11 @@
   color-scheme: dark; /* dark scrollbars, date pickers, etc. */
 }
 
-/* Fade colours when switching theme (only while switching, see ThemeToggle) */
-:root.theme-switching,
-:root.theme-switching * {
-  transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease !important;
+/* Theme switch: ThemeToggle cross-fades a snapshot of the page (View
+   Transitions) instead of animating every element's colours one by one. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.3s;
 }
 
 * {

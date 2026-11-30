@@ -9,15 +9,24 @@ import { useEffect, useState } from "react";
 const THEME_KEY = "theme";
 const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
 
-function applyTheme(theme) {
-  const root = document.documentElement;
-  // Fade the colours only during a switch, so normal hovers stay snappy.
-  root.classList.add("theme-switching");
-  root.dataset.theme = theme;
-  window.setTimeout(() => root.classList.remove("theme-switching"), 350);
+function setThemeNow(theme) {
+  document.documentElement.dataset.theme = theme;
   document
     .querySelector('meta[name="theme-color"]')
     ?.setAttribute("content", theme === "dark" ? "#0b1611" : "#123d2b");
+}
+
+// Cross-fade the whole page in one go: the browser takes a picture of the old
+// colours and fades it into the new ones (one image, so it stays smooth however
+// many products are on screen). Browsers without View Transitions, and people
+// who asked their device for less motion, just switch instantly.
+function applyTheme(theme) {
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!document.startViewTransition || reduceMotion) {
+    setThemeNow(theme);
+    return;
+  }
+  document.startViewTransition(() => setThemeNow(theme));
 }
 
 export default function ThemeToggle() {
