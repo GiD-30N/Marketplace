@@ -1,7 +1,8 @@
 // "/products/:id" — one product's details, quantity picker and Add to cart.
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { formatCount, formatDistance, formatPrice, getProduct } from "../api.js";
+import { useAuth } from "../AuthContext.jsx";
 import { useBuyerLocation } from "../BuyerLocation.jsx";
 import { useCart } from "../CartContext.jsx";
 import NewSellerBadge from "../components/NewSellerBadge.jsx";
@@ -11,10 +12,18 @@ import QuantityPicker from "../components/QuantityPicker.jsx";
 // Sellers further than this get a "far from you" note.
 const FAR_KM = 50;
 
+// Only logged-in buyers can fill a cart. A logged-out "Add to cart" is
+// remembered here, the buyer logs in (or signs up), comes back to this page,
+// and the item is added then.
+const PENDING_ADD_KEY = "pendingAdd";
+
 export default function ProductPage() {
   const { id } = useParams(); // the :id part of the URL
   const { position } = useBuyerLocation();
   const { addItem, quantityOf } = useCart();
+  const { user, ready } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
   const [product, setProduct] = useState(null);
   const [quantity, setQuantity] = useState(1);
   const [justAdded, setJustAdded] = useState(0); // how many were just added, for the message
@@ -33,6 +42,20 @@ export default function ProductPage() {
     };
   }, [id, position]);
 
+  // Back from logging in: add what they tried to add before.
+  useEffect(() => {
+    if (!ready || !user || !product) return;
+    let pending = null;
+    try {
+      pending = JSON.parse(sessionStorage.getItem(PENDING_ADD_KEY));
+    } catch {
+      // nothing usable saved
+    }
+    if (!pending || pending.productId !== product.id) return;
+    sessionStorage.removeItem(PENDING_ADD_KEY);
+    setJustAdded(addItem(product, pending.quantity));
+  }, [ready, user, product]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (error) return <p className="error">{error}</p>;
   if (!product) return <p className="muted">Loading...</p>;
 
@@ -45,6 +68,12 @@ export default function ProductPage() {
   const itemsTotal = product.pack_size * quantity;
 
   const handleAdd = () => {
+    if (!user) {
+      sessionStorage.setItem(PENDING_ADD_KEY, JSON.stringify({ productId: product.id, quantity }));
+      const here = encodeURIComponent(location.pathname + location.search);
+      navigate(`/login?next=${here}&reason=cart`);
+      return;
+    }
     const added = addItem(product, quantity);
     setJustAdded(added);
     setQuantity(1);

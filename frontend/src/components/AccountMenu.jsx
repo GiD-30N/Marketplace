@@ -33,7 +33,7 @@ export default function AccountMenu() {
     const here = location.pathname + location.search;
     const next = ["/login", "/signup"].includes(location.pathname) ? "" : `?next=${encodeURIComponent(here)}`;
     return (
-      <Link to={`/login${next}`} className="header-pill">
+      <Link to={`/login${next}`} className="header-pill login-pill">
         <span aria-hidden="true">👤</span>
         <span className="header-pill-text">Log in</span>
       </Link>

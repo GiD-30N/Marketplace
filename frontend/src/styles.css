@@ -1013,6 +1013,15 @@ textarea {
   background: rgba(255, 255, 255, 0.18);
 }
 
+/* Why the login page appeared (e.g. "Log in to add items to your cart") */
+.auth-reason {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--color-active-bg);
+  border-left: 3px solid var(--color-primary);
+}
+
 .header-pill-text {
   max-width: 140px;
   overflow: hidden;
@@ -1728,6 +1737,11 @@ textarea {
   .cart-link-text,
   .header-pill-text {
     display: none;
+  }
+
+  /* ...except "Log in", so logged-out visitors can see how to log in */
+  .login-pill .header-pill-text {
+    display: inline;
   }
 
   .form-card {

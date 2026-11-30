@@ -17,6 +17,8 @@ export default function AuthPage({ mode }) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const next = safeNext(params.get("next"));
+  // Sent here by "Add to cart" while logged out (see ProductPage).
+  const forCart = params.get("reason") === "cart";
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -54,18 +56,34 @@ export default function AuthPage({ mode }) {
     }
   }
 
-  // Keep ?next= when switching between log in and sign up.
-  const otherLink = `${signingUp ? "/login" : "/signup"}${next !== "/" ? `?next=${encodeURIComponent(next)}` : ""}`;
+  // Keep ?next= (and why they came) when switching between log in and sign up.
+  const keep = new URLSearchParams();
+  if (next !== "/") keep.set("next", next);
+  if (forCart) keep.set("reason", "cart");
+  const otherLink = `${signingUp ? "/login" : "/signup"}${keep.size ? `?${keep}` : ""}`;
 
   return (
     <div className="form-page">
       <form className="form-card" onSubmit={handleSubmit} noValidate>
         <h1>{signingUp ? "Create your account" : "Log in"}</h1>
-        <p className="muted">
-          {signingUp
-            ? "Shop from local sellers, or open your own store."
-            : "Welcome back."}
-        </p>
+        {forCart ? (
+          <p className="auth-reason" role="status">
+            {signingUp ? (
+              "Create a free account to add items to your cart. We'll bring you back to the product."
+            ) : (
+              <>
+                Log in to add items to your cart. New here?{" "}
+                <Link to={otherLink}>Create an account</Link> instead.
+              </>
+            )}
+          </p>
+        ) : (
+          <p className="muted">
+            {signingUp
+              ? "Shop from local sellers, or open your own store."
+              : "Welcome back."}
+          </p>
+        )}
 
         {googleEnabled && (
           <>
@@ -111,7 +129,16 @@ export default function AuthPage({ mode }) {
           />
         </Field>
 
-        {errors.form && <p className="error form-error" role="alert">{errors.form}</p>}
+        {errors.form && (
+          <p className="error form-error" role="alert">
+            {errors.form}
+            {!signingUp && (
+              <>
+                {" "}No account yet? <Link to={otherLink}>Create one</Link>.
+              </>
+            )}
+          </p>
+        )}
 
         <button className="button" disabled={sending}>
           {sending ? "Please wait..." : signingUp ? "Create account" : "Log in"}
