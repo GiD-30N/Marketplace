@@ -126,7 +126,7 @@ export default function ProductPage() {
 
         {canAdd > 0 && (
           <button className="button" onClick={handleAdd}>
-            Add {quantity} to cart
+            Add to cart
           </button>
         )}
         {soldOut && (
