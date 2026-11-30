@@ -261,6 +261,75 @@ textarea {
   }
 }
 
+/* The account section at the top of the sidebar: phones only */
+.side-account-wrap {
+  display: none;
+}
+
+.side-account {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 2px 2px 14px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.side-account-hint,
+.side-account-email {
+  margin: 0 0 10px;
+  color: var(--color-muted);
+  font-size: 0.9rem;
+}
+
+.side-account-name {
+  margin: 0;
+  font-weight: 600;
+}
+
+.side-account-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.side-account-buttons .button {
+  flex: 1;
+  text-align: center;
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+.side-tab.side-logout {
+  width: 100%;
+  border: none;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  color: var(--color-error);
+}
+
+/* The dimmed page behind the phone drawer */
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.25s ease, visibility 0s linear 0.25s;
+}
+
+.drawer-backdrop.visible {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.25s ease;
+}
+
+body.drawer-open {
+  overflow: hidden;
+}
+
 .side-heading {
   font-size: 0.72rem;
   font-weight: 700;
@@ -1636,52 +1705,45 @@ textarea {
     padding: 16px 16px 40px;
   }
 
-  /* The sidebar becomes a row of tabs above the page */
+  /* The sidebar becomes a drawer that slides in over the page from the
+     left (App.jsx opens it with ☰ and closes it after choosing a page). */
   .sidebar {
-    position: static;
-    flex-direction: row;
-    overflow-x: auto;
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 40;
+    width: min(85vw, 320px);
     max-height: none;
-    gap: 6px;
-    padding: 0 0 4px;
-    background: none;
-    border: none;
-    box-shadow: none;
-    width: auto;
-    max-height: 60px;
-    transition: max-height 0.3s ease, opacity 0.25s ease, transform 0.3s ease, margin 0.3s ease,
-      visibility 0s linear 0s;
+    border-radius: 0 var(--radius) var(--radius) 0;
+    border-left: none;
+    padding: 18px 12px 28px;
+    overscroll-behavior: contain; /* scrolling the list doesn't scroll the page */
   }
 
-  /* On phones the tab row folds up instead of sliding sideways */
   .layout.sidebar-hidden {
     grid-template-columns: 1fr;
+    gap: 16px;
   }
 
   .layout.sidebar-hidden .sidebar {
-    max-height: 0;
-    margin-bottom: -16px; /* cancel the row gap so the page moves right up */
-    transform: translateY(-8px);
-    transition: max-height 0.3s ease, opacity 0.25s ease, transform 0.3s ease, margin 0.3s ease,
-      visibility 0s linear 0.3s;
+    transform: translateX(-100%);
+    opacity: 1;
   }
 
-  .side-heading,
-  .side-empty {
-    display: none;
-  }
-
+  /* Bigger tap targets in the drawer */
   .side-tab {
-    white-space: nowrap;
-    border: 1px solid var(--color-border);
-    background: var(--color-card);
-    border-radius: 999px;
+    padding: 11px 12px;
   }
 
-  /* Keep the phone tab row short: no rank numbers or star buttons.
-     Favouriting is done with the button on the store page. */
-  .store-tab .rank,
-  .store-tab .fav-button {
+  /* The account section lives in the drawer on phones... */
+  .side-account-wrap {
+    display: block;
+  }
+
+  /* ...so the header keeps just ☰, logo, theme and cart */
+  .header-actions .account-menu,
+  .header-actions .login-pill {
     display: none;
   }
 
@@ -1737,11 +1799,6 @@ textarea {
   .cart-link-text,
   .header-pill-text {
     display: none;
-  }
-
-  /* ...except "Log in", so logged-out visitors can see how to log in */
-  .login-pill .header-pill-text {
-    display: inline;
   }
 
   .form-card {

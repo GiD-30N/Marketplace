@@ -11,6 +11,7 @@ import { formatCount } from "../api.js";
 import { useCart } from "../CartContext.jsx";
 import { useStores } from "../StoresContext.jsx";
 import FavouriteButton from "./FavouriteButton.jsx";
+import SidebarAccount from "./SidebarAccount.jsx";
 import Stars from "./Stars.jsx";
 
 const tabClass = ({ isActive }) => (isActive ? "side-tab active" : "side-tab");
@@ -53,6 +54,11 @@ export default function Sidebar({ open }) {
 
   return (
     <nav id="sidebar" className="sidebar" aria-label="Main" inert={!open}>
+      {/* Phones only (the header has the account button on bigger screens) */}
+      <div className="side-account-wrap">
+        <SidebarAccount />
+      </div>
+
       <p className="side-heading">Shop</p>
       {/* `end` means only exactly "/" counts as active, not every URL */}
       <NavLink to="/" end className={tabClass}>

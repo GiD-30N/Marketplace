@@ -27,6 +27,21 @@ import StorePage from "./pages/StorePage.jsx";
 // Remember whether the sidebar was open, so it stays that way after a refresh.
 const SIDEBAR_KEY = "sidebarOpen";
 
+// On phones the sidebar is a drawer that slides over the page (see styles.css,
+// same width as the max-width: 700px rules there). It starts closed and
+// closes again after choosing a page.
+const phoneQuery = window.matchMedia("(max-width: 700px)");
+
+function useIsPhone() {
+  const [isPhone, setIsPhone] = useState(phoneQuery.matches);
+  useEffect(() => {
+    const onChange = (e) => setIsPhone(e.matches);
+    phoneQuery.addEventListener("change", onChange);
+    return () => phoneQuery.removeEventListener("change", onChange);
+  }, []);
+  return isPhone;
+}
+
 export default function App() {
   const { count } = useCart();
   const [sidebarOpen, setSidebarOpen] = useState(
@@ -36,6 +51,12 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem(SIDEBAR_KEY, String(sidebarOpen));
   }, [sidebarOpen]);
+
+  const isPhone = useIsPhone();
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const menuOpen = isPhone ? drawerOpen : sidebarOpen;
+  const toggleMenu = () =>
+    isPhone ? setDrawerOpen((open) => !open) : setSidebarOpen((open) => !open);
 
   // Make the cart number pop when it goes up (not on first load, not when
   // something is removed). Changing `bump` re-mounts the badge, which
@@ -48,7 +69,21 @@ export default function App() {
   }, [count]);
 
   // Each page fades in when the address changes (see .page-fade).
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+
+  // Close the drawer after choosing a page, and on Escape. While it's open
+  // the page behind it doesn't scroll.
+  useEffect(() => setDrawerOpen(false), [pathname, search]);
+  useEffect(() => {
+    if (!isPhone || !drawerOpen) return;
+    const onKey = (e) => e.key === "Escape" && setDrawerOpen(false);
+    document.addEventListener("keydown", onKey);
+    document.body.classList.add("drawer-open");
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.classList.remove("drawer-open");
+    };
+  }, [isPhone, drawerOpen]);
 
   return (
     <>
@@ -56,11 +91,11 @@ export default function App() {
         <button
           type="button"
           className="menu-button"
-          onClick={() => setSidebarOpen((open) => !open)}
-          aria-expanded={sidebarOpen}
+          onClick={toggleMenu}
+          aria-expanded={menuOpen}
           aria-controls="sidebar"
-          aria-label={sidebarOpen ? "Hide menu" : "Show menu"}
-          title={sidebarOpen ? "Hide menu" : "Show menu"}
+          aria-label={menuOpen ? "Hide menu" : "Show menu"}
+          title={menuOpen ? "Hide menu" : "Show menu"}
         >
           ☰
         </button>
@@ -83,8 +118,16 @@ export default function App() {
         </div>
       </header>
 
-      <div className={sidebarOpen ? "layout" : "layout sidebar-hidden"}>
-        <Sidebar open={sidebarOpen} />
+      <div className={menuOpen ? "layout" : "layout sidebar-hidden"}>
+        <Sidebar open={menuOpen} />
+        {/* Phones: tapping the dimmed page closes the drawer */}
+        {isPhone && (
+          <div
+            className={drawerOpen ? "drawer-backdrop visible" : "drawer-backdrop"}
+            onClick={() => setDrawerOpen(false)}
+            aria-hidden="true"
+          />
+        )}
         <main className="content">
           <NavButtons />
           <div key={pathname} className="page-fade">
