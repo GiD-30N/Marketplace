@@ -1769,16 +1769,16 @@ body.drawer-open {
     max-width: 160px;
   }
 
-  /* Seller search on phones: first item in the tab row */
+  /* Seller search in the phone drawer. 16px text stops iPhones zooming
+     the page in when the box is tapped. */
   .seller-search {
-    flex: 0 0 170px;
-    margin: 0;
+    margin: 0 4px 8px;
   }
 
   .seller-search input {
-    border-radius: 999px;
-    background: var(--color-card);
-    height: 100%;
+    font-size: 16px;
+    padding-top: 8px;
+    padding-bottom: 8px;
   }
 
   .product-grid {

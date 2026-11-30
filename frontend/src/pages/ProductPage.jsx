@@ -5,6 +5,7 @@ import { formatCount, formatDistance, formatPrice, getProduct } from "../api.js"
 import { useAuth } from "../AuthContext.jsx";
 import { useBuyerLocation } from "../BuyerLocation.jsx";
 import { useCart } from "../CartContext.jsx";
+import { useStores } from "../StoresContext.jsx";
 import NewSellerBadge from "../components/NewSellerBadge.jsx";
 import PinIcon from "../components/PinIcon.jsx";
 import QuantityPicker from "../components/QuantityPicker.jsx";
@@ -41,6 +42,12 @@ export default function ProductPage() {
       outdated = true;
     };
   }, [id, position]);
+
+  // Looking at a store's products counts as visiting it (recommended list).
+  const { recordVisit } = useStores();
+  useEffect(() => {
+    if (product) recordVisit(product.store_slug);
+  }, [product, recordVisit]);
 
   // Back from logging in: add what they tried to add before.
   useEffect(() => {

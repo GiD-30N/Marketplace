@@ -9,6 +9,7 @@ import NewSellerBadge from "../components/NewSellerBadge.jsx";
 import PinIcon from "../components/PinIcon.jsx";
 import ProductCard from "../components/ProductCard.jsx";
 import Stars from "../components/Stars.jsx";
+import { useStores } from "../StoresContext.jsx";
 
 export default function StorePage() {
   const { slug } = useParams();
@@ -39,6 +40,10 @@ export default function StorePage() {
   }, [slug, position]);
 
   useEffect(load, [load]);
+
+  // Stores a buyer keeps opening move up their recommended list.
+  const { recordVisit } = useStores();
+  useEffect(() => recordVisit(slug), [slug, recordVisit]);
 
   const isOwner = user?.store?.slug === slug;
 

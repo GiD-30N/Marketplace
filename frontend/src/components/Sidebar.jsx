@@ -1,8 +1,9 @@
 // Side navigation shown on every page:
 //   Shop       -> All products, Cart
 //   Favourites -> stores the user starred
-//   Top rated  -> a search box, then every store, best rated first
-//                 (the backend does the ranking)
+//   Recommended stores -> a search box, then every store: best rated first,
+//                 lifted a little for stores this buyer visits often
+//                 (StoresContext.jsx)
 // NavLink is like Link, but it knows when its page is the one being shown,
 // so we can highlight the current tab.
 import { useState } from "react";
@@ -79,7 +80,7 @@ export default function Sidebar({ open }) {
         favourites.map((store) => <StoreTab key={store.slug} store={store} />)
       )}
 
-      <p className="side-heading">Top rated stores</p>
+      <p className="side-heading">Recommended stores</p>
       <div className="seller-search">
         <span className="search-icon" aria-hidden="true">⌕</span>
         <input

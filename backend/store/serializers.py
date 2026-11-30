@@ -4,6 +4,7 @@ from django.utils.text import slugify
 from rest_framework import serializers
 
 from .models import Category, Product, Rating, Store
+from .ranking import store_score
 
 
 def round1(value):
@@ -32,14 +33,22 @@ class StoreSerializer(serializers.ModelSerializer):
     sold_count = serializers.IntegerField(read_only=True, default=0)
     # On a single store's page: how many of sold_count are products no longer listed
     unlisted_sold_count = serializers.SerializerMethodField()
+    # The fair weighted rating the list is sorted by (ranking.rating_score).
+    # The site adds a little for stores this buyer visits often.
+    rating_score = serializers.SerializerMethodField()
 
     class Meta:
         model = Store
         fields = [
             "id", "name", "slug", "description", "location", "latitude", "longitude",
             "rating_count", "avg_service", "avg_product", "avg_overall", "distance_km",
-            "is_new_seller", "sold_count", "unlisted_sold_count",
+            "is_new_seller", "sold_count", "unlisted_sold_count", "rating_score",
         ]
+
+    def get_rating_score(self, store):
+        if not hasattr(store, "rating_count"):  # not from with_ratings()
+            return None
+        return round(store_score(store), 3)
 
     def get_is_new_seller(self, store):
         return getattr(store, "is_new_seller", None)

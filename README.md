@@ -97,7 +97,7 @@ marketplace/
         │   ├── NavButtons.jsx      ← Back / Next → at the top (computers only)
         │   ├── RequireSeller.jsx   Sends non-sellers to log in / open a store
         │   ├── QuantityPicker.jsx  − 2 + control on the product page
-        │   ├── Sidebar.jsx         Side menu that slides in/out: all products, favourites, seller search, top rated stores
+        │   ├── Sidebar.jsx         Side menu (a drawer on phones, with the account): products, favourites, recommended stores + search
         │   ├── AccountMenu.jsx     👤 Log in / account menu in the header
         │   ├── GoogleButton.jsx    "Continue with Google" (drawn by Google)
         │   ├── SellerStanding.jsx  Dashboard panel: new-seller limits and progress
@@ -137,7 +137,7 @@ marketplace/
 | GET | `/api/categories/` | All categories, A to Z |
 | GET | `/api/areas/` | Areas a buyer can pick if the browser won't share location |
 | GET | `/api/products/<id>/` | One product |
-| GET | `/api/stores/` | All stores, best rated first, with rating averages |
+| GET | `/api/stores/` | All stores, best rated first, with rating averages and `rating_score` (the site lifts stores the buyer visits often) |
 | GET | `/api/stores/<slug>/` | One store's info |
 | GET | `/api/stores/<slug>/products/` | That store's products |
 | GET | `/api/stores/<slug>/ratings/` | That store's latest 20 ratings |
