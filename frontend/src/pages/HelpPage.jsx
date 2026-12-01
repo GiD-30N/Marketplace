@@ -190,19 +190,23 @@ export default function HelpPage() {
         </p>
       </section>
 
-      <section className="settings-card">
-        <h2>Contact us</h2>
-        <div className="contact-options">
-          {WHATSAPP && (
-            <a className="button" href={`https://wa.me/${WHATSAPP}`} target="_blank" rel="noreferrer">
-              Chat with us on WhatsApp
-            </a>
-          )}
-          <a className={WHATSAPP ? "button secondary" : "button"} href={`mailto:${SUPPORT_EMAIL}`}>
-            Email {SUPPORT_EMAIL}
-          </a>
-        </div>
-      </section>
+      {(WHATSAPP || SUPPORT_EMAIL) && (
+        <section className="settings-card">
+          <h2>Contact us</h2>
+          <div className="contact-options">
+            {WHATSAPP && (
+              <a className="button" href={`https://wa.me/${WHATSAPP}`} target="_blank" rel="noreferrer">
+                Chat with us on WhatsApp
+              </a>
+            )}
+            {SUPPORT_EMAIL && (
+              <a className={WHATSAPP ? "button secondary" : "button"} href={`mailto:${SUPPORT_EMAIL}`}>
+                Email {SUPPORT_EMAIL}
+              </a>
+            )}
+          </div>
+        </section>
+      )}
 
       {user ? (
         <>

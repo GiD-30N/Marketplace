@@ -9,7 +9,9 @@
 // Set VITE_SUPPORT_EMAIL in frontend/.env.local to your real support address.
 
 export const UPDATED = "28 November 2026";
-export const SUPPORT_EMAIL = import.meta.env.VITE_SUPPORT_EMAIL || "support@your-domain.ng";
+// Empty until a real address is set: pages hide the email rather than show a fake one.
+const email = (import.meta.env.VITE_SUPPORT_EMAIL || "").trim();
+export const SUPPORT_EMAIL = email.endsWith("your-domain.ng") ? "" : email;
 export const AUTO_RELEASE_DAYS = 7; // backend: PAYOUT_AUTO_CONFIRM_DAYS
 export const HIDDEN_FAULT_HOURS = 48;
 export const REPLY_WORKING_DAYS = 2;

@@ -40,8 +40,15 @@ export default function BuyerProtectionPage() {
         <h2>Contact us</h2>
         <p>
           For a problem with an order, the fastest way is <Link to="/orders">your orders page</Link>:
-          open the order and tap "Report a problem". For anything else, email{" "}
-          <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a> with your order number.
+          open the order and tap "Report a problem".{" "}
+          {SUPPORT_EMAIL ? (
+            <>
+              For anything else, email <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a> with
+              your order number.
+            </>
+          ) : (
+            <>For anything else, see <Link to="/help">Help &amp; support</Link>.</>
+          )}
         </p>
       </section>
     </article>

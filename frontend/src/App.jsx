@@ -171,7 +171,17 @@ export default function App() {
                 path="/dashboard/income"
                 element={<RequireSeller><IncomePage /></RequireSeller>}
               />
-              <Route path="*" element={<p>Page not found.</p>} />
+              <Route
+                path="*"
+                element={
+                  <div className="cart-empty">
+                    <p className="cart-empty-icon" aria-hidden="true">🧭</p>
+                    <h1>Page not found</h1>
+                    <p className="muted">This link may be old, or the page has moved.</p>
+                    <Link to="/" className="button">Back to the shop</Link>
+                  </div>
+                }
+              />
             </Routes>
           </div>
         </main>

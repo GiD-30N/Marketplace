@@ -12,3 +12,6 @@ backend/private_uploads/
 frontend/node_modules/
 frontend/dist/
 backend/staticfiles/
+
+# Claude browser-tool screenshots and logs
+.playwright-mcp/
