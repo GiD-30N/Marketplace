@@ -33,10 +33,22 @@ class Store(models.Model):
     # falls below the bar again. Managed by trust.py, not by hand.
     trusted_since = models.DateTimeField(null=True, blank=True)
 
+    # A sandbox store from "Try the seller side" (see demo.py). Only its own
+    # visitor ever sees it, nobody can buy from it, and it's deleted after a day.
+    is_demo = models.BooleanField(default=False)
+
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
         return self.name
+
+
+def visible_stores(user):
+    """Stores this visitor may see: every real store, plus their own sandbox."""
+    stores = Store.objects.all()
+    if user is not None and user.is_authenticated:
+        return stores.filter(models.Q(is_demo=False) | models.Q(owner=user))
+    return stores.filter(is_demo=False)
 
 
 class Category(models.Model):

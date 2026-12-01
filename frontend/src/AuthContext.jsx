@@ -45,6 +45,8 @@ export function AuthProvider({ children }) {
   const signUp = async (name, email, password) => finish(await api.signup(name, email, password));
   const logIn = async (email, password) => finish(await api.login(email, password));
   const googleLogIn = async (credential) => finish(await api.googleLogin(credential));
+  // A throwaway sandbox seller (components/DemoSeller.jsx)
+  const startDemoSeller = async () => finish(await api.startDemoSeller());
 
   const logOut = async () => {
     try {
@@ -58,7 +60,7 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, ready, signUp, logIn, googleLogIn, logOut, refreshUser, setUser }}
+      value={{ user, ready, signUp, logIn, googleLogIn, startDemoSeller, logOut, refreshUser, setUser }}
     >
       {children}
     </AuthContext.Provider>

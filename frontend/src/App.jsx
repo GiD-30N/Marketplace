@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { useCart } from "./CartContext.jsx";
 import AccountMenu from "./components/AccountMenu.jsx";
+import { DemoBanner } from "./components/DemoSeller.jsx";
 import NavButtons from "./components/NavButtons.jsx";
 import RequireSeller from "./components/RequireSeller.jsx";
 import Sidebar from "./components/Sidebar.jsx";
@@ -131,6 +132,7 @@ export default function App() {
           />
         )}
         <main className="content">
+          <DemoBanner />
           <NavButtons />
           <div key={pathname} className="page-fade">
             <Routes>

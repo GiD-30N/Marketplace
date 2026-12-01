@@ -42,7 +42,7 @@ def start_checkout(buyer, items, delivery):
     problems = []
     for product_id, quantity in wanted.items():
         product = products.get(product_id)
-        if product is None:
+        if product is None or product.store.is_demo:  # sandbox stores never sell
             problems.append("An item in your cart is no longer for sale.")
         elif product.store.owner_id == buyer.id:
             problems.append(f"{product.name} is from your own store.")

@@ -7,6 +7,7 @@ import { useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { formErrors } from "../api.js";
 import { useAuth } from "../AuthContext.jsx";
+import { TryDemoButton } from "../components/DemoSeller.jsx";
 import GoogleButton, { googleEnabled } from "../components/GoogleButton.jsx";
 
 const safeNext = (next) => (next && next.startsWith("/") && !next.startsWith("//") ? next : "/");
@@ -149,6 +150,14 @@ export default function AuthPage({ mode }) {
           <Link to={otherLink}>{signingUp ? "Log in" : "Create an account"}</Link>
         </p>
       </form>
+
+      <div className="form-card demo-offer">
+        <p>
+          <strong>Just looking around?</strong> Try the seller side with a demo store: add a
+          product, see it in the shop, mark it sold out. No sign-up, and only you can see it.
+        </p>
+        <TryDemoButton />
+      </div>
     </div>
   );
 }

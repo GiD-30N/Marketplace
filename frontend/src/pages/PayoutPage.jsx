@@ -11,9 +11,12 @@ import { Link } from "react-router-dom";
 import {
   checkPayoutAccount, formErrors, getBanks, getPayoutAccount, savePayoutAccount,
 } from "../api.js";
+import { useAuth } from "../AuthContext.jsx";
+import { inDemo } from "../components/DemoSeller.jsx";
 import { Field } from "./AuthPage.jsx";
 
 export default function PayoutPage() {
+  const demo = inDemo(useAuth().user); // sandbox stores never earn: no bank account
   const [banks, setBanks] = useState([]);
   const [current, setCurrent] = useState(undefined); // undefined = loading, null = none
   const [changing, setChanging] = useState(false);
@@ -25,9 +28,10 @@ export default function PayoutPage() {
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
+    if (demo) return;
     getBanks().then(setBanks).catch((err) => setError(formErrors(err).form));
     getPayoutAccount().then(setCurrent).catch(() => setCurrent(null));
-  }, []);
+  }, [demo]);
 
   // Any change means the name has to be checked again.
   const edit = (setter) => (e) => {
@@ -62,6 +66,23 @@ export default function PayoutPage() {
     } finally {
       setBusy(false);
     }
+  }
+
+  if (demo) {
+    return (
+      <div className="form-page">
+        <div className="form-card wide">
+          <Link to="/dashboard" className="back-link">← Seller dashboard</Link>
+          <h1>Payout account</h1>
+          <p className="muted">
+            Real sellers add their bank account here. We keep each buyer's payment safe until they
+            confirm they've received their order, then send the seller's share straight to this
+            account. The bank checks the account is in the seller's own name.
+          </p>
+          <p className="owner-note">Payouts are switched off in the demo store, since it never sells anything.</p>
+        </div>
+      </div>
+    );
   }
 
   if (current === undefined) return <p className="muted">Loading...</p>;

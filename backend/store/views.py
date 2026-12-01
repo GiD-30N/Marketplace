@@ -25,7 +25,7 @@ from rest_framework.views import APIView
 
 from . import sales, trust
 from .areas import AREAS
-from .models import Category, Product, Store
+from .models import Category, Product, Store, visible_stores
 from .photos import clean_jpeg
 from .ranking import (
     boost_for, buyer_position, buyer_visits, rating_score, recommended_score,
@@ -53,6 +53,11 @@ def add_distances(items, position, get_store=lambda item: item):
     for item in items:
         item.distance_km = store_distance(get_store(item), position)
     return items
+
+
+def shop_products(request):
+    """Active products this visitor may see (sandbox stores only to their owner)."""
+    return Product.objects.filter(is_active=True, store__in=visible_stores(request.user))
 
 
 def product_rating(product):
@@ -97,7 +102,7 @@ class ProductList(generics.ListAPIView):
 
     def get_queryset(self):
         params = self.request.query_params
-        products = with_store_info(Product.objects.filter(is_active=True))
+        products = with_store_info(shop_products(self.request))
 
         search = params.get("search")
         if search:
@@ -138,7 +143,9 @@ class ProductDetail(generics.RetrieveAPIView):
     """GET /api/products/<id>/  -> one product (?lat=&lng= for its distance)."""
 
     serializer_class = ProductSerializer
-    queryset = with_store_info(Product.objects.filter(is_active=True))
+
+    def get_queryset(self):
+        return with_store_info(shop_products(self.request))
 
     def get_object(self):
         product = super().get_object()
@@ -172,7 +179,7 @@ class StoreList(generics.ListAPIView):
 
     def get_queryset(self):
         params = self.request.query_params
-        stores = list(with_ratings(Store.objects.all()))
+        stores = list(with_ratings(visible_stores(self.request.user)))
         add_distances(stores, buyer_position(params))
         visits = buyer_visits(params)
         # Highest score first; stores with equal scores go A to Z.
@@ -184,9 +191,11 @@ class StoreList(generics.ListAPIView):
 class StoreDetail(generics.RetrieveAPIView):
     """GET /api/stores/<slug>/  -> one store's info, ratings and distance."""
 
-    queryset = with_ratings(Store.objects.all())
     serializer_class = StoreSerializer
     lookup_field = "slug"
+
+    def get_queryset(self):
+        return with_ratings(visible_stores(self.request.user))
 
     def get_object(self):
         store = super().get_object()
@@ -351,9 +360,7 @@ class StoreProducts(generics.ListAPIView):
     serializer_class = ProductSerializer
 
     def get_queryset(self):
-        return with_store_info(
-            Product.objects.filter(store__slug=self.kwargs["slug"], is_active=True)
-        )
+        return with_store_info(shop_products(self.request).filter(store__slug=self.kwargs["slug"]))
 
 
 class StoreRatings(generics.ListAPIView):
@@ -364,5 +371,5 @@ class StoreRatings(generics.ListAPIView):
     serializer_class = RatingSerializer
 
     def get_queryset(self):
-        store = get_object_or_404(Store, slug=self.kwargs["slug"])
+        store = get_object_or_404(visible_stores(self.request.user), slug=self.kwargs["slug"])
         return store.ratings.all()[:20]

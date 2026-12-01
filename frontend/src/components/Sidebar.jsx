@@ -1,5 +1,6 @@
 // Side navigation shown on every page:
 //   Shop       -> All products, Cart
+//   Sell       -> "Try the seller side" (logged out only, a sandbox store)
 //   Favourites -> stores the user starred
 //   Recommended stores -> a search box, then every store: best rated first,
 //                 lifted a little for stores this buyer visits often
@@ -9,13 +10,29 @@
 import { useState } from "react";
 import { NavLink } from "react-router-dom";
 import { formatCount } from "../api.js";
+import { useAuth } from "../AuthContext.jsx";
 import { useCart } from "../CartContext.jsx";
+import { TryDemoButton } from "./DemoSeller.jsx";
 import { useStores } from "../StoresContext.jsx";
 import FavouriteButton from "./FavouriteButton.jsx";
 import SidebarAccount from "./SidebarAccount.jsx";
 import Stars from "./Stars.jsx";
 
 const tabClass = ({ isActive }) => (isActive ? "side-tab active" : "side-tab");
+
+// Logged out: a way to see the seller side without signing up (a sandbox store).
+function SellSection() {
+  const { user, ready } = useAuth();
+  if (!ready || user) return null;
+  return (
+    <>
+      <p className="side-heading">Sell</p>
+      <TryDemoButton className="side-tab side-tab-button">
+        Try the seller side <span className="demo-pill">Demo</span>
+      </TryDemoButton>
+    </>
+  );
+}
 
 function StoreTab({ store, rank }) {
   return (
@@ -72,6 +89,8 @@ export default function Sidebar({ open }) {
       <NavLink to="/buyer-protection" className={tabClass}>
         Buyer Protection
       </NavLink>
+
+      <SellSection />
 
       <p className="side-heading">Favourites</p>
       {favourites.length === 0 ? (

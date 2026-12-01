@@ -238,6 +238,7 @@ REST_FRAMEWORK = {
     ],
     "DEFAULT_THROTTLE_RATES": {
         "auth": "10/minute",
+        "demo": "10/hour",  # new sandbox seller accounts, per visitor
         "uploads": "100/hour",  # photo uploads, per seller
         "checkout": "30/hour",  # starting payments, per buyer
         "applications": "5/day",  # seller applications, per person

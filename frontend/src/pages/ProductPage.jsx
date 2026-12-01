@@ -118,7 +118,7 @@ export default function ProductPage() {
           <span>
             Sold by <Link to={`/stores/${product.store_slug}`}>{product.store_name}</Link>
           </span>
-          {product.store_is_new && <NewSellerBadge />}
+          {product.store_is_demo ? <span className="demo-pill">Demo</span> : product.store_is_new && <NewSellerBadge />}
           {product.store_rating != null && (
             <span>
               <span className="star-on" aria-hidden="true">★</span> {product.store_rating.toFixed(1)}

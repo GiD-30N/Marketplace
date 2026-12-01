@@ -27,7 +27,7 @@ class UserSerializer(serializers.ModelSerializer):
     """What the frontend knows about the logged-in user."""
 
     name = serializers.CharField(source="first_name")
-    # {"name": "Ada's Cakes", "slug": "ada-cakes"} if they sell, else null
+    # {"name": "Ada's Cakes", "slug": "ada-cakes", "is_demo": false} if they sell, else null
     store = serializers.SerializerMethodField()
     # Their latest application to sell: "pending" | "approved" | "rejected" | null
     seller_application = serializers.SerializerMethodField()
@@ -62,7 +62,9 @@ class UserSerializer(serializers.ModelSerializer):
 
     def get_store(self, user):
         store = getattr(user, "store", None)  # None if they have no store
-        return {"name": store.name, "slug": store.slug} if store else None
+        if store is None:
+            return None
+        return {"name": store.name, "slug": store.slug, "is_demo": store.is_demo}
 
     def get_seller_application(self, user):
         latest = user.seller_applications.order_by("-created_at").first()

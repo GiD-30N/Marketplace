@@ -55,7 +55,7 @@ export default function StorePage() {
       <div className="store-header">
         <div className="store-title">
           <h1>{store.name}</h1>
-          {store.is_new_seller && <NewSellerBadge />}
+          {store.is_demo ? <span className="demo-pill">Demo</span> : store.is_new_seller && <NewSellerBadge />}
           <FavouriteButton slug={store.slug} name={store.name} withLabel />
         </div>
         <p className="store-place muted">

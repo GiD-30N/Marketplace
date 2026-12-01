@@ -127,6 +127,18 @@ class GoogleLogin(APIView):
         return token_reply(user, status.HTTP_201_CREATED if created else status.HTTP_200_OK)
 
 
+class DemoSeller(APIView):
+    """POST /api/auth/demo-seller/  -> {"token", "user"} for a fresh sandbox
+    seller account with an empty store (see store/demo.py). No sign-up needed."""
+
+    throttle_scope = "demo"
+
+    def post(self, request):
+        from store.demo import create_demo_seller
+
+        return token_reply(create_demo_seller(), status.HTTP_201_CREATED)
+
+
 class Logout(APIView):
     """POST /api/auth/logout/  -> deletes the token, so it can't be used again."""
 

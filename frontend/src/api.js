@@ -99,6 +99,8 @@ export const login = (email, password) => post("/auth/login/", { email, password
 // credential = what Google's button hands us (see GoogleButton.jsx)
 export const googleLogin = (credential) => post("/auth/google/", { credential });
 export const logout = () => post("/auth/logout/");
+// A fresh sandbox seller account: { token, user } (see components/DemoSeller.jsx)
+export const startDemoSeller = () => post("/auth/demo-seller/");
 export const getMe = () => get("/auth/me/");
 // Settings. changes = any of { name, delivery_name, delivery_phone,
 // delivery_area, delivery_address }. Both return the updated user.

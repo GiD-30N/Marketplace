@@ -298,6 +298,13 @@ class SellerConfirmDelivery(APIView):
 
 # ---- Seller: where their money goes ----
 
+# Sandbox stores (store/demo.py) never earn, so they can't add a bank account.
+def demo_payouts_off():
+    return Response(
+        {"detail": "Payouts are switched off in the demo store. Real sellers add their bank account here."},
+        status=status.HTTP_403_FORBIDDEN,
+    )
+
 class Banks(APIView):
     """GET /api/banks/  -> [{"name", "code"}, ...] Nigerian banks, from Paystack."""
 
@@ -334,6 +341,8 @@ class MyPayoutAccount(APIView):
 
     def put(self, request):
         store = get_object_or_404(Store, owner=request.user)
+        if store.is_demo:
+            return demo_payouts_off()
         if not paystack.configured():
             return Response({"detail": "Payments aren't set up on this server yet."},
                             status=status.HTTP_503_SERVICE_UNAVAILABLE)
@@ -356,6 +365,8 @@ class CheckPayoutAccount(APIView):
 
     def post(self, request):
         store = get_object_or_404(Store, owner=request.user)
+        if store.is_demo:
+            return demo_payouts_off()
         if not paystack.configured():
             return Response({"detail": "Payments aren't set up on this server yet."},
                             status=status.HTTP_503_SERVICE_UNAVAILABLE)
