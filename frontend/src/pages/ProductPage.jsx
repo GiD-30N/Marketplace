@@ -6,7 +6,7 @@ import { useAuth } from "../AuthContext.jsx";
 import { useBuyerLocation } from "../BuyerLocation.jsx";
 import { useCart } from "../CartContext.jsx";
 import { useStores } from "../StoresContext.jsx";
-import NewSellerBadge from "../components/NewSellerBadge.jsx";
+import { StoreLabel } from "../components/NewSellerBadge.jsx";
 import PinIcon from "../components/PinIcon.jsx";
 import QuantityPicker from "../components/QuantityPicker.jsx";
 
@@ -67,8 +67,10 @@ export default function ProductPage() {
   if (!product) return <p className="muted">Loading...</p>;
 
   const inCart = quantityOf(product.id);
-  const canAdd = product.stock - inCart; // can't put more in the cart than the stock
-  const soldOut = product.stock === 0;
+  const sample = product.store_is_sample; // made-up example store: shown, never sold
+  // Can't put more in the cart than the stock (or anything, from a sample store)
+  const canAdd = sample ? 0 : product.stock - inCart;
+  const soldOut = !sample && product.stock === 0;
   const total = product.price * quantity;
   // e.g. 2 sets of 3 yam tubers -> 6 yam tubers
   const isPack = product.pack_size > 1;
@@ -118,7 +120,7 @@ export default function ProductPage() {
           <span>
             Sold by <Link to={`/stores/${product.store_slug}`}>{product.store_name}</Link>
           </span>
-          {product.store_is_demo ? <span className="demo-pill">Demo</span> : product.store_is_new && <NewSellerBadge />}
+          <StoreLabel store={product} />
           {product.store_rating != null && (
             <span>
               <span className="star-on" aria-hidden="true">★</span> {product.store_rating.toFixed(1)}
@@ -136,9 +138,13 @@ export default function ProductPage() {
           </p>
         )}
 
-        <p className={soldOut ? "stock-line out" : "stock-line"}>
-          {soldOut ? "Out of stock" : `${product.stock} in stock`}
-        </p>
+        {sample ? (
+          <p className="sample-note">A sample store, showing how the shop works before real sellers join. It doesn't sell.</p>
+        ) : (
+          <p className={soldOut ? "stock-line out" : "stock-line"}>
+            {soldOut ? "Out of stock" : `${product.stock} in stock`}
+          </p>
+        )}
 
         {canAdd > 0 && (
           <div className="buy-box">

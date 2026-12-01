@@ -11,3 +11,18 @@ export default function NewSellerBadge() {
     </span>
   );
 }
+
+// The one label a store gets next to its name, most important first:
+//   Demo (the visitor's own sandbox) > Sample store (seed data) > New seller
+// store: { store_is_demo, store_is_sample, store_is_new } (a product has these)
+export function StoreLabel({ store }) {
+  if (store.store_is_demo) return <span className="demo-pill">Demo</span>;
+  if (store.store_is_sample) {
+    return (
+      <span className="sample-pill" title="A made-up example store. It doesn't sell.">
+        Sample store
+      </span>
+    );
+  }
+  return store.store_is_new ? <NewSellerBadge /> : null;
+}

@@ -118,8 +118,12 @@ class Command(BaseCommand):
 
             store, _ = Store.objects.get_or_create(
                 slug=entry["store"]["slug"],
-                defaults={**entry["store"], "owner": user},
+                defaults={**entry["store"], "owner": user, "is_sample": True},
             )
+            # Stores seeded before the "Sample store" label existed: add it.
+            if not store.is_sample:
+                store.is_sample = True
+                store.save(update_fields=["is_sample"])
             # Stores seeded before map locations existed: add them.
             if store.latitude is None:
                 store.latitude = entry["store"]["latitude"]

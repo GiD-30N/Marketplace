@@ -6,8 +6,10 @@ from .models import Category, Product, Rating, Store
 
 @admin.register(Store)
 class StoreAdmin(admin.ModelAdmin):
-    list_display = ["name", "owner", "location", "limits_override", "trusted_since", "created_at"]
-    list_filter = ["limits_override"]
+    list_display = [
+        "name", "owner", "location", "is_sample", "is_demo", "limits_override", "trusted_since", "created_at",
+    ]
+    list_filter = ["is_sample", "is_demo", "limits_override"]
     prepopulated_fields = {"slug": ["name"]}  # auto-fill slug from name
     search_fields = ["name"]
     readonly_fields = ["standing", "trusted_since"]

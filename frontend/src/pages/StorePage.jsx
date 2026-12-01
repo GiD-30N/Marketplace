@@ -5,7 +5,7 @@ import { formatCount, formatDistance, getStore, getStoreProducts, getStoreRating
 import { useAuth } from "../AuthContext.jsx";
 import { useBuyerLocation } from "../BuyerLocation.jsx";
 import FavouriteButton from "../components/FavouriteButton.jsx";
-import NewSellerBadge from "../components/NewSellerBadge.jsx";
+import { StoreLabel } from "../components/NewSellerBadge.jsx";
 import PinIcon from "../components/PinIcon.jsx";
 import ProductCard from "../components/ProductCard.jsx";
 import Stars from "../components/Stars.jsx";
@@ -55,7 +55,7 @@ export default function StorePage() {
       <div className="store-header">
         <div className="store-title">
           <h1>{store.name}</h1>
-          {store.is_demo ? <span className="demo-pill">Demo</span> : store.is_new_seller && <NewSellerBadge />}
+          <StoreLabel store={{ store_is_demo: store.is_demo, store_is_sample: store.is_sample, store_is_new: store.is_new_seller }} />
           <FavouriteButton slug={store.slug} name={store.name} withLabel />
         </div>
         <p className="store-place muted">
@@ -76,6 +76,7 @@ export default function StorePage() {
           )}
         </p>
         <p>{store.description}</p>
+        {store.is_sample && <p className="sample-note">A sample store, showing how the shop works before real sellers join. It doesn't sell.</p>}
 
         <div className="rating-summary">
           <Stars value={store.avg_overall} count={store.rating_count} />

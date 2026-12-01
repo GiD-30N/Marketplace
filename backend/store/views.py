@@ -136,6 +136,8 @@ class ProductList(generics.ListAPIView):
         # newest first and then by the chosen key keeps that tie order.
         products.sort(key=PRODUCT_SORTS["newest"])
         products.sort(key=PRODUCT_SORTS[sort])
+        if sort == "recommended":  # real sellers before the sample stores
+            products.sort(key=lambda p: p.store.is_sample)
         return products
 
 
@@ -183,8 +185,10 @@ class StoreList(generics.ListAPIView):
         add_distances(stores, buyer_position(params))
         visits = buyer_visits(params)
         # Highest score first; stores with equal scores go A to Z.
+        # Sample stores (seed data) after every real one.
         return sorted(
-            stores, key=lambda s: (-(store_score(s) + boost_for(s.slug, visits)), s.name)
+            stores,
+            key=lambda s: (s.is_sample, -(store_score(s) + boost_for(s.slug, visits)), s.name),
         )
 
 

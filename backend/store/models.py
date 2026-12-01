@@ -36,6 +36,9 @@ class Store(models.Model):
     # A sandbox store from "Try the seller side" (see demo.py). Only its own
     # visitor ever sees it, nobody can buy from it, and it's deleted after a day.
     is_demo = models.BooleanField(default=False)
+    # One of the made-up example stores from `manage.py seed`, so the shop isn't
+    # empty before real sellers join. Labelled "Sample store", and can't sell.
+    is_sample = models.BooleanField(default=False)
 
     created_at = models.DateTimeField(auto_now_add=True)
 

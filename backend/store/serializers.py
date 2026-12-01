@@ -42,7 +42,7 @@ class StoreSerializer(serializers.ModelSerializer):
         fields = [
             "id", "name", "slug", "description", "location", "latitude", "longitude",
             "rating_count", "avg_service", "avg_product", "avg_overall", "distance_km",
-            "is_new_seller", "sold_count", "unlisted_sold_count", "rating_score", "is_demo",
+            "is_new_seller", "sold_count", "unlisted_sold_count", "rating_score", "is_demo", "is_sample",
         ]
 
     def get_rating_score(self, store):
@@ -131,6 +131,7 @@ class ProductSerializer(serializers.ModelSerializer):
     store_slug = serializers.CharField(source="store.slug", read_only=True)
     store_location = serializers.CharField(source="store.location", read_only=True)
     store_is_demo = serializers.BooleanField(source="store.is_demo", read_only=True)  # the "Demo" badge
+    store_is_sample = serializers.BooleanField(source="store.is_sample", read_only=True)  # "Sample store"
     store_rating = serializers.SerializerMethodField()
     store_is_new = serializers.SerializerMethodField()
     # Packs of this product sold (paid, not cancelled), from with_store_info()
@@ -144,7 +145,7 @@ class ProductSerializer(serializers.ModelSerializer):
             "id", "name", "description", "price", "image_url", "stock",
             "pack_size", "pack_unit", "category", "category_name",
             "store", "store_name", "store_slug", "store_location",
-            "store_rating", "distance_km", "store_is_new", "sold_count", "store_is_demo",
+            "store_rating", "distance_km", "store_is_new", "sold_count", "store_is_demo", "store_is_sample",
         ]
 
     # These two come from with_store_info() and add_distances() in views.py.

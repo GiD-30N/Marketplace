@@ -24,6 +24,7 @@ export default function ProductCard({ product }) {
         {soldOut && <span className="badge sold-out">Sold out</span>}
         {inCart > 0 && <span className="badge in-cart">{inCart} in cart</span>}
         {product.store_is_demo && <span className="badge demo">Demo</span>}
+        {product.store_is_sample && <span className="badge sample">Sample store</span>}
       </div>
       <div className="product-info">
         {product.category_name && <p className="card-category">{product.category_name}</p>}

@@ -44,6 +44,8 @@ def start_checkout(buyer, items, delivery):
         product = products.get(product_id)
         if product is None or product.store.is_demo:  # sandbox stores never sell
             problems.append("An item in your cart is no longer for sale.")
+        elif product.store.is_sample:
+            problems.append(f"{product.name} is from a sample store, which shows how the shop works but doesn't sell.")
         elif product.store.owner_id == buyer.id:
             problems.append(f"{product.name} is from your own store.")
         elif product.stock < quantity:

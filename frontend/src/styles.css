@@ -3567,3 +3567,37 @@ a.order-store:hover {
 .demo-offer p {
   margin: 0 0 12px;
 }
+
+/* ---- Sample stores (seed data, store.is_sample) ---- */
+
+.sample-pill {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--color-soft);
+  color: var(--color-muted);
+  border: 1px dashed var(--color-border);
+  cursor: help;
+  vertical-align: middle;
+}
+
+.badge.sample {
+  top: auto;
+  bottom: 10px;
+  background: var(--color-card);
+  color: var(--color-muted);
+  border: 1px dashed var(--color-border);
+}
+
+.sample-note {
+  padding: 10px 14px;
+  border-radius: var(--radius-small);
+  background: var(--color-soft);
+  color: var(--color-muted);
+  border: 1px dashed var(--color-border);
+  font-size: 0.92rem;
+}
